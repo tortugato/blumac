@@ -1,0 +1,42 @@
+name: Bug report
+description: Something doesn't work as expected
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Security problem? **Don't file it here.** Use [private reporting](../../security/advisories/new) instead.
+        Before posting logs or screenshots, remove usernames, hostnames and paths.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. Open Settings\n2. Select …\n3. Apply"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: blumac version
+      placeholder: "v1.0.0 or commit hash"
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version and chip
+      placeholder: "macOS 26.2, Apple silicon"
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / output
+      render: text

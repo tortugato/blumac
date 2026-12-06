@@ -1,0 +1,55 @@
+name: App request
+description: Suggest an app for the Homebrew catalog
+labels: ["app-request"]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: App name
+    validations:
+      required: true
+  - type: input
+    id: brew
+    attributes:
+      label: Homebrew package
+      description: Cask or formula name, as you'd use it with `brew install`
+      placeholder: "--cask lulu"
+    validations:
+      required: true
+  - type: dropdown
+    id: category
+    attributes:
+      label: Category
+      options:
+        - Browsers
+        - Security & Monitoring
+        - Passwords
+        - VPN & Network
+        - Messaging
+        - Mail & Calendar
+        - Notes & Productivity
+        - Developer
+        - Utilities
+        - Media
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why should it be in the catalog?
+    validations:
+      required: true
+  - type: textarea
+    id: privacy
+    attributes:
+      label: Privacy note
+      description: Open source? Telemetry? Account required?
+    validations:
+      required: true
+  - type: input
+    id: homepage
+    attributes:
+      label: Homepage
+    validations:
+      required: true

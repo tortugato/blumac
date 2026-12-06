@@ -1,0 +1,23 @@
+# Build output
+/dist/
+/bin/
+/blumac
+*.test
+*.out
+coverage.*
+
+# Go workspace
+go.work
+go.work.sum
+
+# macOS
+.DS_Store
+
+# Editors
+.idea/
+.vscode/
+*.swp
+
+# Local tooling and notes (not shared)
+.claude/
+.env

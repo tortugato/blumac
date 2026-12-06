@@ -1,0 +1,58 @@
+name: Setting proposal
+description: Suggest a security or privacy setting for the catalog
+labels: ["setting-proposal"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        blumac follows **Security > Privacy > Convenience**. A setting that lowers security can't be accepted.
+  - type: input
+    id: title
+    attributes:
+      label: Setting
+      placeholder: "Enable firewall stealth mode"
+    validations:
+      required: true
+  - type: dropdown
+    id: domain
+    attributes:
+      label: Domain
+      options: [security, privacy, preference]
+    validations:
+      required: true
+  - type: dropdown
+    id: tier
+    attributes:
+      label: Suggested tier
+      options: [recommended, expert, check-only]
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why?
+      description: What it protects against, and any side effects (broken features, compatibility).
+    validations:
+      required: true
+  - type: textarea
+    id: commands
+    attributes:
+      label: Commands
+      description: Check (with expected output), apply and revert. Say whether admin rights are needed.
+      render: shell
+    validations:
+      required: true
+  - type: input
+    id: tested
+    attributes:
+      label: Tested on
+      placeholder: "macOS 26.2, Apple silicon"
+    validations:
+      required: true
+  - type: textarea
+    id: sources
+    attributes:
+      label: Sources
+      description: Apple docs, drduh guide, CIS benchmark, …
+    validations:
+      required: true
