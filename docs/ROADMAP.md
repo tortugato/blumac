@@ -6,7 +6,7 @@ Until v1.0, work is committed directly to `develop` in larger commits that each 
 - Spec, roadmap, community files (CONTRIBUTING, Code of Conduct, SECURITY, templates)
 - Branch rulesets for `main`, `develop` and `v*` tags
 
-## Phase 1 – Skeleton, CI & release pipeline
+## Phase 1 – Skeleton, CI & release pipeline ✅
 - Go module, `cmd/blumac`, an empty Bubble Tea app with screen navigation
 - CI: `go build`, `go test`, `golangci-lint`, `govulncheck`, catalog validation
 - Dependabot (Go modules + GitHub Actions); CI becomes a required check in the rulesets
