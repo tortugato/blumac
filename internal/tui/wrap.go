@@ -29,7 +29,7 @@ func wrapCommand(line string, width int) []string {
 	indent := len(line) - len(strings.TrimLeft(line, " "))
 	for lipgloss.Width(prefix+line) > width {
 		limit := min(width-lipgloss.Width(prefix), len(line))
-		cut := strings.LastIndex(line[:max(limit, 0)], " ")
+		cut := strings.LastIndex(line[:max(limit+1, 0)], " ") // a space right after a full part counts
 		if cut <= indent {
 			break // one long word: leave it to the window cut
 		}

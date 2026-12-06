@@ -31,6 +31,18 @@ go test ./...                  # tests, including catalog validation
 golangci-lint run              # lint (CI uses v2.15.0)
 ```
 
+### Settings screen
+| Key | Action |
+|---|---|
+| `↑↓` `←→` (or `hjkl`) | move; `←→` switch columns on wide windows |
+| `space` | select or unselect a setting (the selection becomes *Custom*) |
+| `p` | next preset: Recommended → Expert → None |
+| `enter` / `esc` | open / close the detail view with commands, check output and sources |
+| `a` / `r` | apply / revert the selection, or the setting under the cursor if nothing is selected |
+| `b` | restore from a backup file (`ctrl+o` opens the Finder file dialog) |
+
+Every button and row can also be clicked. Apply asks whether to save a backup first; the backup file is only written if you choose so.
+
 The catalogs live in [`catalog/`](catalog) and are embedded into the binary. CI checks them on every push.
 
 **Releases** happen automatically when `develop` is merged into `main`. The version comes from the [Conventional Commits](https://www.conventionalcommits.org/) since the last tag (see [SPEC §9](docs/SPEC.md#9-branching--releases)).

@@ -81,11 +81,18 @@ settings:
 - **Commands** run with `/bin/sh -e` and a fixed `PATH` of system tools, so tools from Homebrew or GNU coreutils can't change the result. A check that exits with an error counts as *not applied*; the output is trimmed before matching.
 - **Root:** `apply` and `revert` run through `sudo` when `requires_admin` is set. Per-user preferences (`defaults write com.apple.x`) belong in entries without it, otherwise they would change root's preferences.
 - **Revert** restores the *not applied* state. blumac only applies settings whose check fails, so this is the state from before. Where macOS's default is a missing key, revert uses `defaults delete`. `revert` also gets the check output from before the change in `$BLUMAC_PREVIOUS`, e.g. to restore the previous computer name.
-- **Backup before applying:** Apply asks whether to back up the current state of the settings it will change. *Yes* writes a JSON file (readable only by you, never overwritten) that a later session can import to restore exact previous values; *No* keeps the record in memory for this session only. The file holds setting IDs, times and the earlier check output, never commands.
+- **Backup before applying:** Apply lists the settings it will change and asks whether to back up their current state. *Save and apply* writes a JSON file (default `~/blumac-backup-<date>-<time>.json`, readable only by you, never overwritten) that a later session can import; *Apply without backup* keeps the record in memory for this session only. The file holds setting IDs, times and the earlier check output, never commands.
+- **Restore:** *Restore backup* loads such a file (typed path, or the Finder file dialog). The settings in it that are applied now get selected, so *Revert* brings back the state from the backup.
 - **Dry run:** `blumac --dry-run` runs every check, but apply and revert only report what they would do.
-- **Presets:** *Recommended* = every `tier: recommended`. *Expert* = Recommended plus `tier: expert`. *Custom* = your own selection.
+- **Presets:** *Recommended* = every `tier: recommended` setting that is not applied yet. *Expert* = Recommended plus `tier: expert`. *None* = nothing. *Custom* = your own selection.
 - **check-only** entries (Gatekeeper, SIP, XProtect, FileVault status, …) are reported and never changed automatically. Their `title` is the statement when the check passes (*FileVault is on*); `title_not_met` is required and is shown when it fails (*FileVault is off*).
 - CI checks the catalog: unique IDs, required fields, a `revert` where needed, and no `security_impact: lowers`.
+
+### Settings screen
+- **List:** the checks first (read-only, change them in System Settings), then one panel per group in catalog order, with expert and optional entries below a dashed divider. Two columns from 124 terminal columns on, so the list rarely scrolls. The cursor starts on the first setting that can change.
+- **Buttons and keys:** preset (`p`), Apply (`a`), Revert (`r`), Restore backup (`b`). Apply and Revert act on the selection, or on the setting under the cursor if nothing is selected. Every button shows its key and can be clicked.
+- **Detail view** (`enter`): description, status, facts (tier, group, impact, admin, macOS range), the check command with its output, the apply and revert commands, and the sources as clickable links.
+- **Running changes:** one sudo prompt when a setting needs admin rights, kept alive for the session; then one setting after another with progress above the footer. The outcome stays there until the next key or click; a dialog lists any failures.
 
 ### Seed content
 The catalog started from 47 settings of the author's earlier private prototype. Each was reviewed against principle 1, the [drduh guide](https://github.com/drduh/macOS-Security-and-Privacy-Guide), the [NIST macOS Security Compliance Project](https://github.com/usnistgov/macos_security) (`tahoe` rules) and [sunknudsen's archived guides](https://github.com/sunknudsen/guides/tree/main/archive), and its check was tested on macOS 27:

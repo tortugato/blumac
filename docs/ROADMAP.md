@@ -18,9 +18,10 @@ Until v1.0, work is committed directly to `develop` in larger commits that each 
 - Settings tab: read-only grouped list with live status (preview of Phase 3)
 - Privilege helper: one sudo prompt, kept alive for the session
 
-## Phase 3 – Settings screen
-- Grouped list with live status, presets (Recommended / Expert / Custom), detail view with commands and sources
-- Apply and revert with progress and a summary; before applying, ask whether to save a backup; restore from a backup file
+## Phase 3 – Settings screen ✅
+- Grouped list with live status in two columns, presets (Recommended / Expert / None / Custom), detail view with commands, check output and sources
+- Apply and revert with progress and an outcome line; before applying, ask whether to save a backup; restore from a backup file (with the Finder file dialog)
+- Check titles that follow the state (*FileVault is on* / *off*)
 
 ## Phase 4 – Apps
 - `catalog/apps.yaml` with about 50 curated apps
@@ -33,3 +34,4 @@ Until v1.0, work is committed directly to `develop` in larger commits that each 
 
 ## Later
 - Profiles (export/import selections), audit report export, Homebrew tap, more languages
+- Revert to the exact earlier value for `defaults` settings (from the backup), instead of the catalog's revert command
