@@ -17,7 +17,7 @@ const maxParallelChecks = 8
 type settingsScreen struct {
 	settings []settings.Setting
 	statuses []settings.Status
-	checker  settings.Checker
+	engine   settings.Engine
 	scroll   scroller
 }
 
@@ -27,11 +27,11 @@ type statusMsg struct {
 	status settings.Status
 }
 
-func newSettingsScreen(catalog []settings.Setting, checker settings.Checker) screen {
+func newSettingsScreen(catalog []settings.Setting, engine settings.Engine) screen {
 	return settingsScreen{
 		settings: catalog,
 		statuses: make([]settings.Status, len(catalog)), // all start as Checking
-		checker:  checker,
+		engine:   engine,
 	}
 }
 
@@ -47,7 +47,7 @@ func (s settingsScreen) Init() tea.Cmd {
 		cmds[i] = func() tea.Msg {
 			limit <- struct{}{}
 			defer func() { <-limit }()
-			return statusMsg{index: i, status: s.checker.Check(context.Background(), setting)}
+			return statusMsg{index: i, status: s.engine.Check(context.Background(), setting)}
 		}
 	}
 	return tea.Batch(cmds...)

@@ -2,6 +2,7 @@
 package main
 
 import (
+	"flag"
 	"fmt"
 	"os"
 
@@ -12,7 +13,15 @@ import (
 var version = "dev"
 
 func main() {
-	if err := tui.Run(version); err != nil {
+	showVersion := flag.Bool("version", false, "print the version and exit")
+	dryRun := flag.Bool("dry-run", false, "check settings, but never change anything")
+	flag.Parse()
+
+	if *showVersion {
+		fmt.Println("blumac", version)
+		return
+	}
+	if err := tui.Run(tui.Options{Version: version, DryRun: *dryRun}); err != nil {
 		fmt.Fprintln(os.Stderr, "blumac:", err)
 		os.Exit(1)
 	}

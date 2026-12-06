@@ -12,15 +12,15 @@ Until v1.0, work is committed directly to `develop` in larger commits that each 
 - Dependabot (Go modules + GitHub Actions); CI becomes a required check in the rulesets
 - Release workflow: every merge into `main` releases automatically (version from Conventional Commits, GoReleaser, universal binary, checksums, build provenance)
 
-## Phase 2 – Settings engine
+## Phase 2 – Settings engine ✅
 - Port and review the seed catalog into `catalog/settings/`, one file per group (new schema, see SPEC §5)
-- Status checks and matchers, apply, revert, undo store, dry run
+- Status checks and matchers, apply, revert, undo journal (in memory, optional JSON backup), dry run
 - Settings tab: read-only grouped list with live status (preview of Phase 3)
 - Privilege helper: one sudo prompt, kept alive for the session
 
 ## Phase 3 – Settings screen
 - Grouped list with live status, presets (Recommended / Expert / Custom), detail view with commands and sources
-- Apply and revert with progress and a summary
+- Apply and revert with progress and a summary; before applying, ask whether to save a backup; restore from a backup file
 
 ## Phase 4 – Apps
 - `catalog/apps.yaml` with about 50 curated apps

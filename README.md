@@ -25,9 +25,10 @@
 Requires Go 1.27.4 or newer (see `go.mod`). blumac targets macOS only.
 
 ```sh
-go run ./cmd/blumac      # start the TUI (click a tab, tab or 1/2 to switch; q quit)
-go test ./...            # tests, including catalog validation
-golangci-lint run        # lint (CI uses v2.15.0)
+go run ./cmd/blumac            # start the TUI (click a tab, tab or 1/2 to switch; q quit)
+go run ./cmd/blumac --dry-run  # run all checks, never change anything
+go test ./...                  # tests, including catalog validation
+golangci-lint run              # lint (CI uses v2.15.0)
 ```
 
 The catalogs live in [`catalog/`](catalog) and are embedded into the binary. CI checks them on every push.

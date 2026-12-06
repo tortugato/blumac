@@ -17,7 +17,7 @@ We aim to acknowledge reports within **7 days** and to agree on a disclosure dat
 - The installer (`install.sh`) and the release or verification process
 - Command injection or privilege escalation through blumac
 - Settings that **weaken** security, or revert commands that leave a Mac less secure than before
-- Undo snapshots or logs exposing sensitive data
+- Backup files or logs exposing sensitive data
 
 ## Supported versions
 Only the latest release is supported until 1.0.

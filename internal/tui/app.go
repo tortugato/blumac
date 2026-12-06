@@ -11,14 +11,21 @@ import (
 
 	"github.com/tortugato/blumac/catalog"
 	"github.com/tortugato/blumac/internal/settings"
+	"github.com/tortugato/blumac/internal/undo"
 )
 
 // chromeHeight is the number of lines around the tab content:
 // padding (2), header, divider, two blank lines and the footer.
 const chromeHeight = 2*verticalPadding + 5
 
+// Options are the command-line options of blumac.
+type Options struct {
+	Version string
+	DryRun  bool // check, but never change anything
+}
+
 // Run loads the catalogs, starts the terminal UI and blocks until the user quits.
-func Run(version string) error {
+func Run(options Options) error {
 	files, err := catalog.SettingsFiles()
 	if err != nil {
 		return fmt.Errorf("read settings catalog: %w", err)
@@ -27,9 +34,13 @@ func Run(version string) error {
 	if err != nil {
 		return err
 	}
-	checker := settings.NewChecker(context.Background())
-	tabs := []screen{newSettingsScreen(settingsCatalog, checker), newAppsScreen()}
-	_, err = tea.NewProgram(newApp(version, tabs)).Run()
+	engine := settings.Engine{
+		Checker: settings.NewChecker(context.Background()),
+		Undo:    undo.NewJournal(),
+		DryRun:  options.DryRun,
+	}
+	tabs := []screen{newSettingsScreen(settingsCatalog, engine), newAppsScreen()}
+	_, err = tea.NewProgram(newApp(options, tabs)).Run()
 	return err
 }
 
@@ -43,14 +54,14 @@ type screen interface {
 }
 
 type app struct {
-	version string
+	options Options
 	tabs    []screen
 	active  int
 	width   int
 }
 
-func newApp(version string, tabs []screen) app {
-	return app{version: version, tabs: tabs}
+func newApp(options Options, tabs []screen) app {
+	return app{options: options, tabs: tabs}
 }
 
 // Init starts the initial work of every tab, e.g. the status checks.

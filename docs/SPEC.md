@@ -12,7 +12,7 @@ Inspired by Chris Titus's [WinUtil](https://github.com/ChrisTitusTech/winutil) a
 ## 2. Guiding principles
 1. **Security > Privacy > Convenience.** A setting must never lower security to gain privacy. Gatekeeper, XProtect, SIP and automatic security updates are only *checked*, never disabled, even though they talk to Apple.
 2. **Transparent:** every setting shows its exact check, apply and revert commands, and links a source (Apple docs, drduh guide, CIS benchmark, …).
-3. **Reversible:** every change that blumac applies can be undone. Before applying, it records the previous value.
+3. **Reversible:** every change that blumac applies can be undone. Before applying, it records the previous state: in memory for the session, or, if you choose, in a backup file you can restore later. blumac never stores anything on your Mac on its own.
 4. **Safe by default:** dry-run mode, a confirmation before applying, and no hidden network calls besides Homebrew and the GitHub release download.
 5. **Data-driven:** settings and apps live in YAML catalogs. Contributors add entries there without touching Go code.
 
@@ -38,7 +38,7 @@ flowchart LR
     appsPane --> brew["Homebrew adapter"]
     engine --> catalogSettings[("catalog/settings/*.yaml")]
     brew --> catalogApps[("apps.yaml")]
-    engine --> undo[("Undo store: ~/.local/state/blumac")]
+    engine --> undo["Undo journal: in memory, optional JSON backup"]
     engine --> privilege["Privilege helper: one sudo prompt + keep-alive"]
 ```
 
@@ -49,7 +49,7 @@ internal/tui/          Bubble Tea models (one file per screen)
 internal/settings/     loading, status checks, matchers, apply/revert
 internal/apps/         Homebrew adapter (detect, install, uninstall)
 internal/privilege/    sudo session handling
-internal/undo/         snapshot persistence
+internal/undo/         undo journal, backup export/import
 catalog/settings/      settings catalog, one file per group
 catalog/apps.yaml      apps catalog
 scripts/install.sh     one-line installer
@@ -81,6 +81,8 @@ settings:
 - **Commands** run with `/bin/sh -e` and a fixed `PATH` of system tools, so tools from Homebrew or GNU coreutils can't change the result. A check that exits with an error counts as *not applied*; the output is trimmed before matching.
 - **Root:** `apply` and `revert` run through `sudo` when `requires_admin` is set. Per-user preferences (`defaults write com.apple.x`) belong in entries without it, otherwise they would change root's preferences.
 - **Revert** restores the *not applied* state. blumac only applies settings whose check fails, so this is the state from before. Where macOS's default is a missing key, revert uses `defaults delete`. `revert` also gets the check output from before the change in `$BLUMAC_PREVIOUS`, e.g. to restore the previous computer name.
+- **Backup before applying:** Apply asks whether to back up the current state of the settings it will change. *Yes* writes a JSON file (readable only by you, never overwritten) that a later session can import to restore exact previous values; *No* keeps the record in memory for this session only. The file holds setting IDs, times and the earlier check output, never commands.
+- **Dry run:** `blumac --dry-run` runs every check, but apply and revert only report what they would do.
 - **Presets:** *Recommended* = every `tier: recommended`. *Expert* = Recommended plus `tier: expert`. *Custom* = your own selection.
 - **check-only** entries (Gatekeeper, SIP, XProtect, FileVault status, …) are reported and never changed automatically.
 - CI checks the catalog: unique IDs, required fields, a `revert` where needed, and no `security_impact: lowers`.

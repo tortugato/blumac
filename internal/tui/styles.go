@@ -17,4 +17,5 @@ var (
 	groupStyle       = lipgloss.NewStyle().Bold(true)
 	appliedStyle     = lipgloss.NewStyle().Foreground(lipgloss.Green)
 	notAppliedStyle  = lipgloss.NewStyle().Foreground(lipgloss.Red)
+	dryRunStyle      = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Yellow)
 )

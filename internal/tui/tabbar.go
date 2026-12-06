@@ -18,8 +18,13 @@ func (a app) header() string {
 	return a.brand() + tabBarGap + strings.Join(a.tabLabels(), separator)
 }
 
+// brand is the app name and version, plus a badge in dry-run mode.
 func (a app) brand() string {
-	return titleStyle.Render("blumac") + mutedStyle.Render(" "+a.version)
+	brand := titleStyle.Render("blumac") + mutedStyle.Render(" "+a.options.Version)
+	if a.options.DryRun {
+		brand += " " + dryRunStyle.Render("dry run")
+	}
+	return brand
 }
 
 // tabLabels renders one label per tab. Rendering and click detection both use it,
