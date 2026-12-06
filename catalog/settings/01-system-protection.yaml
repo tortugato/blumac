@@ -3,6 +3,7 @@ group: System Protection
 settings:
   - id: filevault-enabled
     title: FileVault is on
+    title_not_met: FileVault is off
     description: >-
       FileVault requires your password to unlock the startup disk after a restart.
       Turn it on in System Settings › Privacy & Security › FileVault and keep the
@@ -19,6 +20,7 @@ settings:
 
   - id: gatekeeper-enabled
     title: Gatekeeper is on
+    title_not_met: Gatekeeper is off
     description: >-
       Gatekeeper checks that apps are notarized before they open. blumac never
       turns it off. If it is off, turn it back on with: sudo spctl --global-enable
@@ -34,6 +36,7 @@ settings:
 
   - id: sip-enabled
     title: System Integrity Protection is on
+    title_not_met: System Integrity Protection is off
     description: >-
       SIP protects system files and processes, even from root. It can only be
       turned back on from Recovery: start up in Recovery, open Terminal, run
@@ -50,6 +53,7 @@ settings:
 
   - id: security-updates-automatic
     title: Security updates install automatically
+    title_not_met: Security updates do not install automatically
     description: >-
       Security Responses and system data files, including the XProtect malware
       signatures, should install automatically. Turn both on in System Settings ›
@@ -76,6 +80,7 @@ settings:
 
   - id: lockdown-mode
     title: Lockdown Mode is on
+    title_not_met: Lockdown Mode is off
     description: >-
       Lockdown Mode turns off features that targeted attacks often exploit. It is
       meant for people who may be personally targeted, and it limits some websites
@@ -93,6 +98,7 @@ settings:
 
   - id: standard-account
     title: Daily account is a standard user
+    title_not_met: Daily account is an admin account
     description: >-
       A standard account for daily work limits what malware can change. Keep a
       separate admin account for system changes; macOS asks for its password when

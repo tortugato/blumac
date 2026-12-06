@@ -13,11 +13,14 @@ const (
 	keepAliveInterval = time.Minute // sudo's default timeout is 5 minutes
 )
 
+// prompt explains why sudo asks; %u is the user name.
+const prompt = "blumac needs admin rights to change settings.\nPassword for %u: "
+
 // Authenticate returns the command that asks for the admin password.
 // Run it in the foreground (e.g. tea.ExecProcess); Touch ID works if it is
 // enabled for sudo.
 func Authenticate() *exec.Cmd {
-	return exec.Command(sudoPath, "-v")
+	return exec.Command(sudoPath, "-v", "-p", prompt)
 }
 
 // Active reports whether a sudo session exists, without prompting.

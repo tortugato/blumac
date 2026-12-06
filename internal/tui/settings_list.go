@@ -212,11 +212,19 @@ func (s settingsScreen) row(index, width int) string {
 		hints = dotSeparator + hint
 	}
 	room := width - lipgloss.Width(cursor+checkbox+hints) - 2 // icon and space
-	title := ellipsis(setting.Title, room)
+	title := ellipsis(setting.DisplayTitle(status.State), room)
 	if index == s.cursor {
 		title = cursorStyle.Render(title)
 	}
-	return cursor + checkbox + stateIcon(setting, status.State) + " " + title + hints
+	return cursor + checkbox + s.rowIcon(index) + " " + title + hints
+}
+
+// rowIcon is the state icon, or a yellow marker while the setting is being changed.
+func (s settingsScreen) rowIcon(index int) string {
+	if s.run != nil && s.run.next < len(s.run.queue) && s.run.queue[s.run.next] == index {
+		return noticeStyle.Render("◌")
+	}
+	return stateIcon(s.settings[index], s.statuses[index].State)
 }
 
 // checkbox: faint when not selected (decoration), blue when selected, empty when it cannot be selected.

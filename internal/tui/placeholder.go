@@ -14,6 +14,10 @@ func (p placeholder) Title() string { return p.title }
 
 func (p placeholder) Help() string { return "" }
 
+func (p placeholder) Busy() bool { return false }
+
+func (p placeholder) Message() string { return "" }
+
 func (p placeholder) Update(tea.Msg) (screen, tea.Cmd) { return p, nil }
 
 func (p placeholder) View() string { return p.message }

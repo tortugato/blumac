@@ -84,7 +84,7 @@ settings:
 - **Backup before applying:** Apply asks whether to back up the current state of the settings it will change. *Yes* writes a JSON file (readable only by you, never overwritten) that a later session can import to restore exact previous values; *No* keeps the record in memory for this session only. The file holds setting IDs, times and the earlier check output, never commands.
 - **Dry run:** `blumac --dry-run` runs every check, but apply and revert only report what they would do.
 - **Presets:** *Recommended* = every `tier: recommended`. *Expert* = Recommended plus `tier: expert`. *Custom* = your own selection.
-- **check-only** entries (Gatekeeper, SIP, XProtect, FileVault status, …) are reported and never changed automatically.
+- **check-only** entries (Gatekeeper, SIP, XProtect, FileVault status, …) are reported and never changed automatically. Their `title` is the statement when the check passes (*FileVault is on*); `title_not_met` is required and is shown when it fails (*FileVault is off*).
 - CI checks the catalog: unique IDs, required fields, a `revert` where needed, and no `security_impact: lowers`.
 
 ### Seed content

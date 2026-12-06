@@ -76,7 +76,11 @@ func validateCommands(setting Setting, entry string, problems *catalog.Problems)
 		if setting.Apply != "" || setting.Revert != "" {
 			problems.Add(entry, "check-only settings must not define apply or revert")
 		}
+		problems.Require(entry, "title_not_met", setting.TitleNotMet)
 		return
+	}
+	if setting.TitleNotMet != "" {
+		problems.Add(entry, "title_not_met is only for check-only settings (their title is a statement)")
 	}
 	problems.Require(entry, "apply", setting.Apply)
 	problems.Require(entry, "revert", setting.Revert)

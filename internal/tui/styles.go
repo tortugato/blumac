@@ -25,5 +25,6 @@ var (
 	noticeStyle         = lipgloss.NewStyle().Foreground(lipgloss.Yellow)
 	// dotSeparator separates items on one line, e.g. in the summary.
 	dotSeparator = mutedStyle.Render(" · ")
+	messageStyle = lipgloss.NewStyle().Bold(true)
 	codeStyle    = lipgloss.NewStyle().Foreground(lipgloss.Cyan)
 )

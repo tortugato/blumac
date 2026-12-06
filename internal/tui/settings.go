@@ -17,7 +17,7 @@ const (
 	// maxParallelChecks limits how many check commands run at the same time.
 	maxParallelChecks = 8
 	// contentTop is the number of fixed lines above the list or detail view:
-	// summary, the boxed buttons and a notice line.
+	// summary, the boxed buttons and a blank line.
 	contentTop = 1 + buttonHeight + 1
 	// buttonTop is the first line of the buttons.
 	buttonTop = 1
@@ -26,16 +26,23 @@ const (
 // settingsScreen lists every setting by group with its live status; the user
 // selects settings (or a preset) and opens a detail view per setting.
 type settingsScreen struct {
-	settings   []settings.Setting
-	statuses   []settings.Status
-	engine     settings.Engine
-	selection  selection
-	cursor     int  // index into settings
-	showDetail bool // the detail view of the setting under the cursor is open
-	list       scroller
-	detail     scroller
-	width      int
-	notice     string // one-line message below the buttons, until the next key or click
+	settings     []settings.Setting
+	statuses     []settings.Status
+	engine       settings.Engine
+	selection    selection
+	cursor       int  // index into settings
+	showDetail   bool // the detail view of the setting under the cursor is open
+	list         scroller
+	detail       scroller
+	width        int
+	notice       string  // hint above the footer, until the next key or click
+	result       string  // outcome of the last run above the footer, until the next key or click
+	resultFailed bool    // a change of the last run failed
+	dialog       *dialog // open dialog in place of the list, or nil
+	run          *run    // changes in progress, or nil
+	// session ends when blumac quits; it bounds checks, changes and the sudo keep-alive.
+	session      context.Context
+	keepingAlive *bool // the sudo session is kept alive; shared by all copies of the screen
 }
 
 // statusMsg carries the result of one status check.
@@ -44,13 +51,15 @@ type statusMsg struct {
 	status settings.Status
 }
 
-func newSettingsScreen(catalog []settings.Setting, engine settings.Engine) screen {
+func newSettingsScreen(session context.Context, catalog []settings.Setting, engine settings.Engine) screen {
 	sorted := listOrder(catalog)
 	return settingsScreen{
-		settings: sorted,
-		statuses: make([]settings.Status, len(sorted)), // all start as Checking
-		engine:   engine,
-		cursor:   firstChangeable(sorted),
+		settings:     sorted,
+		statuses:     make([]settings.Status, len(sorted)), // all start as Checking
+		engine:       engine,
+		cursor:       firstChangeable(sorted),
+		session:      session,
+		keepingAlive: new(bool),
 	}
 }
 
@@ -104,7 +113,12 @@ func rank(setting settings.Setting) int {
 func (s settingsScreen) Title() string { return "Settings" }
 
 func (s settingsScreen) Help() string {
-	if s.showDetail {
+	switch {
+	case s.run != nil:
+		return "↑↓ move · changes are running, q works again when they are done"
+	case s.dialog != nil:
+		return "enter confirm · esc cancel"
+	case s.showDetail:
 		return "↑↓ scroll · space select · esc back"
 	}
 	move := "↑↓ move"
@@ -122,7 +136,7 @@ func (s settingsScreen) Init() tea.Cmd {
 		cmds[i] = func() tea.Msg {
 			limit <- struct{}{}
 			defer func() { <-limit }()
-			return statusMsg{index: i, status: s.engine.Check(context.Background(), setting)}
+			return statusMsg{index: i, status: s.engine.Check(s.session, setting)}
 		}
 	}
 	return tea.Batch(cmds...)
@@ -133,6 +147,12 @@ func (s settingsScreen) Update(msg tea.Msg) (screen, tea.Cmd) {
 	case statusMsg:
 		s.statuses[msg.index] = msg.status
 		return s, nil
+	case sudoCheckedMsg, sudoDoneMsg, backupDoneMsg, changeDoneMsg:
+		return s.handleRunMsg(msg)
+	case fileChosenMsg:
+		return s.fileChosen(msg), nil
+	case tea.PasteMsg:
+		return s.dialogInput(msg), nil
 	case tea.WindowSizeMsg:
 		s.width = msg.Width
 		s.list = s.list.withHeight(msg.Height - contentTop)
@@ -140,9 +160,17 @@ func (s settingsScreen) Update(msg tea.Msg) (screen, tea.Cmd) {
 		return s.moveCursor(0), nil // keep the cursor in view
 	case tea.KeyPressMsg:
 		s.notice = ""
+		if s.dialog != nil {
+			return s.dialogKey(msg)
+		}
+		s.result = "" // keep the outcome while closing the failure dialog
 		return s.handleKey(msg.String())
 	case tea.MouseClickMsg:
 		s.notice = ""
+		if s.dialog != nil {
+			return s.dialogClick(msg.Mouse())
+		}
+		s.result = ""
 		return s.handleClick(msg.Mouse())
 	}
 	if s.showDetail {
@@ -155,15 +183,46 @@ func (s settingsScreen) Update(msg tea.Msg) (screen, tea.Cmd) {
 
 func (s settingsScreen) View() string {
 	content := s.list.view(s.lineTexts(s.listLines()))
-	if s.showDetail {
+	switch {
+	case s.dialog != nil:
+		content = s.dialog.view(s.width)
+	case s.showDetail:
 		content = s.detail.view(s.detailLines())
 	}
 	return lipgloss.JoinVertical(lipgloss.Left,
-		s.summary(), renderButtons(s.buttons()), noticeStyle.Render(s.notice), content)
+		s.summary(), renderButtons(s.buttons()), "", content)
 }
 
-// handleKey handles the keys of both views.
+// Message is shown above the footer: the progress of a run, a hint, or the outcome of
+// the last run. A coloured bar makes it stand out: yellow, green on success, red on failure.
+func (s settingsScreen) Message() string {
+	switch {
+	case s.run != nil && s.run.next < len(s.run.queue):
+		verb := map[change]string{applyChange: "Applying", revertChange: "Reverting"}[s.run.change]
+		return messageBar(noticeStyle, noticeStyle.Bold(true).Render(verb+" "+strconv.Itoa(s.run.next+1)+" of "+
+			strconv.Itoa(len(s.run.queue))+": "+s.settings[s.run.queue[s.run.next]].Title+"…"))
+	case s.notice != "":
+		return messageBar(noticeStyle, noticeStyle.Bold(true).Render(s.notice))
+	case s.result != "" && s.resultFailed:
+		return messageBar(notAppliedStyle, s.result)
+	case s.result != "":
+		return messageBar(appliedStyle, s.result)
+	}
+	return ""
+}
+
+func messageBar(color lipgloss.Style, text string) string {
+	return color.Render("▌") + " " + text
+}
+
+// Busy reports whether changes are running; blumac does not quit with q meanwhile.
+func (s settingsScreen) Busy() bool { return s.run != nil }
+
+// handleKey handles the keys of both views. While changes run, only moving and scrolling work.
 func (s settingsScreen) handleKey(key string) (screen, tea.Cmd) {
+	if s.run != nil && slices.Contains([]string{"space", "p", "a", "r", "b"}, key) {
+		return s, nil
+	}
 	switch key {
 	case "space":
 		s.selection = s.selection.toggle(s.settings, s.statuses, s.cursor)
@@ -205,13 +264,15 @@ func (s settingsScreen) handleClick(click tea.Mouse) (screen, tea.Cmd) {
 	return s, nil
 }
 
-// action starts applying, reverting or restoring (built in the next step).
+// action starts applying, reverting or restoring from a backup.
 func (s settingsScreen) action(key string) (screen, tea.Cmd) {
-	s.notice = map[string]string{
-		"a": "Apply is not built yet.",
-		"r": "Revert is not built yet.",
-		"b": "Restore from a backup is not built yet.",
-	}[key]
+	switch key {
+	case "a":
+		return s.startChange(applyChange)
+	case "r":
+		return s.startChange(revertChange)
+	}
+	s.dialog = s.restoreDialog()
 	return s, nil
 }
 
@@ -269,6 +330,7 @@ func (s settingsScreen) buttonsWith(short bool) []button {
 	}
 	for i, width := range s.buttonWidths(short) {
 		buttons[i].width = width
+		buttons[i].enabled = buttons[i].enabled && s.dialog == nil && s.run == nil
 	}
 	return buttons
 }

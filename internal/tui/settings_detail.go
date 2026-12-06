@@ -38,7 +38,7 @@ var impactLabels = map[string]string{
 func (s settingsScreen) detailLines() []string {
 	setting, status := s.settings[s.cursor], s.statuses[s.cursor]
 	width := s.contentWidth()
-	lines := append([]string{cursorStyle.Render(setting.Title)}, wrapText(setting.Description, min(width, maxProseWidth))...)
+	lines := append([]string{cursorStyle.Render(setting.DisplayTitle(status.State))}, wrapText(setting.Description, min(width, maxProseWidth))...)
 	lines = append(lines, "")
 	lines = append(lines, labelled("Status", []string{s.statusText()})...)
 	lines = append(lines, labelled("About", []string{strings.Join(facts(setting), mutedStyle.Render(" · "))})...)

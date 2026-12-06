@@ -3,6 +3,7 @@ group: Login & Lock Screen
 settings:
   - id: screen-lock-immediately
     title: Password is required right after sleep or screen saver
+    title_not_met: Password is not required right after sleep or screen saver
     description: >-
       Set System Settings › Lock Screen › "Require password after screen saver
       begins or display is turned off" to Immediately. The older
@@ -19,6 +20,7 @@ settings:
 
   - id: automatic-login-off
     title: Automatic login is off
+    title_not_met: Automatic login is on
     description: >-
       With automatic login, anyone who restarts your Mac gets into your account.
       Turn it off in System Settings › Users & Groups › "Automatically log in as".
@@ -33,6 +35,7 @@ settings:
 
   - id: password-hint-none
     title: No password hint is stored
+    title_not_met: A password hint is stored
     description: >-
       A stored password hint can help someone guess your password. Remove it with:
       sudo dscl . -delete /Users/<name> hint

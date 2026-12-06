@@ -16,7 +16,7 @@ import (
 )
 
 // chromeHeight is the number of lines around the tab content:
-// padding (2), header, divider, two blank lines and the footer.
+// padding (2), header, divider, a blank line, the message line and the footer.
 const chromeHeight = 2*verticalPadding + 5
 
 // Options are the command-line options of blumac.
@@ -35,12 +35,15 @@ func Run(options Options) error {
 	if err != nil {
 		return err
 	}
+	// The session ends when blumac quits, which stops running checks and the sudo keep-alive.
+	session, cancel := context.WithCancel(context.Background())
+	defer cancel()
 	engine := settings.Engine{
-		Checker: settings.NewChecker(context.Background()),
+		Checker: settings.NewChecker(session),
 		Undo:    undo.NewJournal(),
 		DryRun:  options.DryRun,
 	}
-	tabs := []screen{newSettingsScreen(settingsCatalog, engine), newAppsScreen()}
+	tabs := []screen{newSettingsScreen(session, settingsCatalog, engine), newAppsScreen()}
 	_, err = tea.NewProgram(newApp(options, tabs)).Run()
 	return err
 }
@@ -50,6 +53,8 @@ type screen interface {
 	Init() tea.Cmd
 	Title() string
 	Help() string
+	Busy() bool      // work is running that must not be cut off by q
+	Message() string // one line above the footer, e.g. progress or an outcome
 	Update(msg tea.Msg) (screen, tea.Cmd)
 	View() string
 }
@@ -101,7 +106,7 @@ func (a app) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 // isInput reports whether msg is keyboard or mouse input, which only the active tab gets.
 func isInput(msg tea.Msg) bool {
 	switch msg.(type) {
-	case tea.KeyPressMsg, tea.KeyReleaseMsg, tea.MouseMsg:
+	case tea.KeyPressMsg, tea.KeyReleaseMsg, tea.MouseMsg, tea.PasteMsg:
 		return true
 	}
 	return false
@@ -142,10 +147,25 @@ func (a app) resizeTabs(window tea.WindowSizeMsg) app {
 	return a
 }
 
+// busy reports whether any tab runs work that q must not cut off.
+func (a app) busy() bool {
+	for _, tab := range a.tabs {
+		if tab.Busy() {
+			return true
+		}
+	}
+	return false
+}
+
 // handleGlobalKey handles keys that work in every tab.
 func (a app) handleGlobalKey(key string) (app, tea.Cmd, bool) {
 	switch key {
-	case "ctrl+c", "q":
+	case "ctrl+c":
+		return a, tea.Quit, true
+	case "q":
+		if a.busy() {
+			return a, nil, true
+		}
 		return a, tea.Quit, true
 	case "tab":
 		a.active = (a.active + 1) % len(a.tabs)
@@ -168,7 +188,7 @@ func (a app) View() tea.View {
 	// Fill the tab to its full height, so the footer always sits at the bottom of the window.
 	tab := fit.Height(max(a.height-chromeHeight, 0)).Render(a.tabs[a.active].View())
 	content := lipgloss.JoinVertical(lipgloss.Left,
-		a.header(), a.divider(), "", tab, "", fit.Render(a.footer()))
+		a.header(), a.divider(), "", tab, fit.Render(a.tabs[a.active].Message()), fit.Render(a.footer()))
 	view := tea.NewView(appStyle.Render(content))
 	view.AltScreen = true
 	view.MouseMode = tea.MouseModeCellMotion

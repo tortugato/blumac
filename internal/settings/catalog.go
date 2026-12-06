@@ -18,6 +18,7 @@ const (
 type Setting struct {
 	ID             string        `yaml:"id"`
 	Title          string        `yaml:"title"`
+	TitleNotMet    string        `yaml:"title_not_met"` // check-only: the statement when the check fails, e.g. "FileVault is off"
 	Description    string        `yaml:"description"`
 	Domain         string        `yaml:"domain"`
 	Tier           string        `yaml:"tier"`
@@ -30,6 +31,15 @@ type Setting struct {
 	Apply          string        `yaml:"apply"`
 	Revert         string        `yaml:"revert"`
 	References     []string      `yaml:"references"`
+}
+
+// DisplayTitle is the title that matches the state: a check-only setting says
+// what is true, e.g. "FileVault is on" or "FileVault is off".
+func (s Setting) DisplayTitle(state State) string {
+	if state == NotApplied && s.TitleNotMet != "" {
+		return s.TitleNotMet
+	}
+	return s.Title
 }
 
 // VersionRange limits a setting to certain macOS versions.
