@@ -42,3 +42,4 @@ Until v1.0, work is committed directly to `develop` in larger commits that each 
 ## Later
 - Profiles (export/import selections), audit report export, Homebrew tap, more languages
 - Revert to the exact earlier value for `defaults` settings (from the backup), instead of the catalog's revert command
+- *All* preset in the Settings tab: every setting that is not applied yet (open: whether ⚠ settings that lower security stay hand-picked only)
