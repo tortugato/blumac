@@ -23,7 +23,7 @@ Inspired by Chris Titus's [WinUtil](https://github.com/ChrisTitusTech/winutil) a
 | Terminal UI | [Bubble Tea](https://github.com/charmbracelet/bubbletea), Bubbles, Lip Gloss |
 | Catalogs | YAML embedded in the program with `go:embed` |
 | Tests / lint | `go test`, `golangci-lint` |
-| Release | GoReleaser in GitHub Actions: universal macOS build (arm64 + amd64), SHA-256 checksums, GitHub build provenance records |
+| Release | GoReleaser in GitHub Actions on every merge into `main`: universal macOS build (arm64 + amd64), SHA-256 checksums, GitHub build provenance records. Version from Conventional Commits ([svu](https://github.com/caarlos0/svu)) |
 | Install | `install.sh` (short, readable POSIX sh) attached to every release |
 
 ## 4. Architecture
@@ -109,10 +109,10 @@ The Apps screen shows install status, lets you pick several apps and install the
 - Screenshots and recordings never show shell prompts, hostnames or usernames.
 
 ## 9. Branching & releases
-**Until v1.0 (bootstrap):** maintainers commit directly to `develop`, bundling related work into larger, meaningful commits. There's no issue tracking and there are no feature branches. `develop` is protected only against force pushes and deletion. v1.0 ships when the maintainers are happy with it: `develop` → PR into `main`, then the `v1.0.0` tag.
+**Until v1.0 (bootstrap):** maintainers commit directly to `develop`, bundling related work into larger, meaningful commits. There's no issue tracking and there are no feature branches. `develop` is protected only against force pushes and deletion. v1.0 ships when the maintainers are happy with it: `develop` → PR into `main`. The merge publishes `v1.0.0` automatically.
 
 **From v1.0 on (issue-based):**
 - Every change starts from an issue → branch `feature/*`, `fix/*` or `docs/*` → PR into `develop` (squash merge, CI must pass).
-- `develop` → PR into `main` for a release (merge commit), then tag `vX.Y.Z` → the release workflow builds and publishes.
+- `develop` → PR into `main` for a release (merge commit). The release workflow then picks the version from the Conventional Commits since the last tag (`fix` → patch, `feat` → minor, `!` / `BREAKING CHANGE` → major), creates the `vX.Y.Z` tag, builds and publishes. Without `fix`, `feat` or breaking commits there's no release.
 
-**Always:** `main` only changes through PRs. `v*` tags can only be created by maintainers. `develop` is the default branch, so contributor PRs target it automatically.
+**Always:** `main` only changes through PRs. `v*` tags can only be created by maintainers and by the release workflow (through a deploy key). `develop` is the default branch, so contributor PRs target it automatically.

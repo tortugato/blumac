@@ -14,6 +14,19 @@
 2. **Transparent:** every setting shows its commands and links its sources.
 3. **Reversible:** every change can be rolled back.
 
+## Development
+Requires Go 1.27.4 or newer (see `go.mod`). blumac targets macOS only.
+
+```sh
+go run ./cmd/blumac      # start the TUI (click a tab, tab or 1/2 to switch; q quit)
+go test ./...            # tests, including catalog validation
+golangci-lint run        # lint (CI uses v2.15.0)
+```
+
+The catalogs live in [`catalog/`](catalog) and are embedded into the binary. CI checks them on every push.
+
+**Releases** happen automatically when `develop` is merged into `main`. The version comes from the [Conventional Commits](https://www.conventionalcommits.org/) since the last tag (see [SPEC §9](docs/SPEC.md#9-branching--releases)).
+
 ## Documentation
 - [Project specification](docs/SPEC.md)
 - [Roadmap](docs/ROADMAP.md)

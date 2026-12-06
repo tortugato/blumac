@@ -1,0 +1,83 @@
+name: Release
+
+# A merge of develop into main publishes a release. The version comes from the
+# Conventional Commits since the last tag (fix → patch, feat → minor, ! → major).
+# The first release is v1.0.0. Without fix/feat/breaking commits nothing is released.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+# Everything is pinned to fixed versions. Dependabot updates the action SHAs;
+# the tool versions below are bumped by hand.
+env:
+  FIRST_VERSION: v1.0.0
+  SVU_VERSION: v3.4.4
+  GORELEASER_VERSION: v2.20.5
+
+jobs:
+  release:
+    name: Release
+    runs-on: ubuntu-24.04
+    # Holds RELEASE_DEPLOY_KEY; the environment only allows the main branch.
+    environment: release
+    permissions:
+      contents: write # create the GitHub release
+      id-token: write # sign build provenance
+      attestations: write # upload build provenance
+    steps:
+      # The deploy key may bypass the "release tags" ruleset; GITHUB_TOKEN may not.
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          ssh-key: ${{ secrets.RELEASE_DEPLOY_KEY }}
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      - name: Determine version
+        id: version
+        run: |
+          if [ -z "$(git tag --list 'v*')" ]; then
+            next="$FIRST_VERSION"
+          else
+            current="$(go run "github.com/caarlos0/svu/v3@${SVU_VERSION}" current)"
+            next="$(go run "github.com/caarlos0/svu/v3@${SVU_VERSION}" next)"
+            [ "$next" = "$current" ] && next=""
+          fi
+          echo "version=$next" >> "$GITHUB_OUTPUT"
+          echo "Next version: ${next:-none (no releasable commits)}"
+
+      - name: Create tag
+        if: steps.version.outputs.version != ''
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          git tag "$VERSION"
+          git push origin "$VERSION"
+
+      - name: Build and publish
+        if: steps.version.outputs.version != ''
+        uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
+        with:
+          version: ${{ env.GORELEASER_VERSION }}
+          args: release --clean
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Attest build provenance
+        if: steps.version.outputs.version != ''
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            dist/*.tar.gz
+            dist/checksums.txt

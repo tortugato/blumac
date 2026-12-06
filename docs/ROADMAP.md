@@ -6,10 +6,11 @@ Until v1.0, work is committed directly to `develop` in larger commits that each 
 - Spec, roadmap, community files (CONTRIBUTING, Code of Conduct, SECURITY, templates)
 - Branch rulesets for `main`, `develop` and `v*` tags
 
-## Phase 1 – Skeleton & CI
+## Phase 1 – Skeleton, CI & release pipeline
 - Go module, `cmd/blumac`, an empty Bubble Tea app with screen navigation
-- CI: `go build`, `go test`, `golangci-lint`, catalog validation
+- CI: `go build`, `go test`, `golangci-lint`, `govulncheck`, catalog validation
 - Dependabot (Go modules + GitHub Actions); CI becomes a required check in the rulesets
+- Release workflow: every merge into `main` releases automatically (version from Conventional Commits, GoReleaser, universal binary, checksums, build provenance)
 
 ## Phase 2 – Settings engine
 - Port and review the seed catalog into `catalog/settings.yaml` (new schema, see SPEC §5)
@@ -25,9 +26,8 @@ Until v1.0, work is committed directly to `develop` in larger commits that each 
 - Homebrew detection and bootstrap, install status, installing several apps at once with progress
 
 ## Phase 5 – Distribution → v1.0.0
-- GoReleaser, universal binary, checksums, build provenance records
-- `install.sh`, release workflow on `v*` tags, README install section, demo GIF
-- Release PR `develop` → `main`, tag `v1.0.0`
+- `install.sh`, README install section, demo GIF
+- Release PR `develop` → `main`; the merge publishes `v1.0.0`
 - Switch to the issue-based workflow: tighten the `develop` ruleset (PR + CI required)
 
 ## Later

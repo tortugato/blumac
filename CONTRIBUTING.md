@@ -24,12 +24,12 @@ A setting is accepted only if it:
 > **Before v1.0:** the codebase is changing fast and maintainers commit directly to `develop`. Ideas and proposals are very welcome as issues or Discussions. Please ask before starting a large PR.
 
 1. Fork the repo and create a branch from `develop`: `feature/<short-name>`, `fix/<short-name>` or `docs/<short-name>`.
-2. Use [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`, `chore:` …).
-3. Run the checks locally (once code exists: `go test ./...` and `golangci-lint run`).
+2. Use [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`, `chore:` …). They decide the next version number: `fix` → patch, `feat` → minor, `!` → major.
+3. Run the checks locally: `go test ./...` and `golangci-lint run`.
 4. Open a PR **into `develop`**, fill in the template and make sure CI passes.
 5. A maintainer reviews it. PRs are squash-merged.
 
-Releases: `develop` is merged into `main` by a release PR and tagged `vX.Y.Z`.
+Releases: `develop` is merged into `main` by a release PR. The merge tags `vX.Y.Z` and publishes the release automatically.
 
 ## Your privacy
 Your commits are public. To hide your email, enable *Keep my email addresses private* in your GitHub email settings and commit with your `…@users.noreply.github.com` address.
