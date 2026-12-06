@@ -29,17 +29,17 @@ Inspired by Chris Titus's [WinUtil](https://github.com/ChrisTitusTech/winutil) a
 ## 4. Architecture
 ```mermaid
 flowchart LR
-    user([User]) -->|curl … install.sh &#124; sh| installer[install.sh]
-    installer -->|download + verify checksum| binary[blumac binary]
-    binary --> tui[TUI: Bubble Tea]
-    tui --> settingsPane[Settings screen]
-    tui --> appsPane[Apps screen]
-    settingsPane --> engine[Settings engine]
-    appsPane --> brew[Homebrew adapter]
-    engine --> catalogSettings[(settings.yaml)]
-    brew --> catalogApps[(apps.yaml)]
-    engine --> undo[(Undo store ~/.local/state/blumac)]
-    engine --> privilege[Privilege helper: one sudo prompt + keep-alive]
+    user(["User"]) -->|"one-line install (curl, sh)"| installer["install.sh"]
+    installer -->|"download + verify checksum"| binary["blumac binary"]
+    binary --> tui["TUI: Bubble Tea"]
+    tui --> settingsPane["Settings screen"]
+    tui --> appsPane["Apps screen"]
+    settingsPane --> engine["Settings engine"]
+    appsPane --> brew["Homebrew adapter"]
+    engine --> catalogSettings[("settings.yaml")]
+    brew --> catalogApps[("apps.yaml")]
+    engine --> undo[("Undo store: ~/.local/state/blumac")]
+    engine --> privilege["Privilege helper: one sudo prompt + keep-alive"]
 ```
 
 Planned layout:
