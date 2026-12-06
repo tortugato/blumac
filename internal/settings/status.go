@@ -26,7 +26,8 @@ const checkTimeout = 30 * time.Second
 type Status struct {
 	State  State
 	Output string // trimmed check output; revert gets it as $BLUMAC_PREVIOUS
-	Detail string // stderr or error, for the detail view
+	Stderr string // what the check wrote to stderr, also when it passed
+	Error  string // why the check command failed, e.g. "exit status 1"
 }
 
 // Checker runs status checks on this Mac.
@@ -54,11 +55,9 @@ func (c Checker) Check(ctx context.Context, setting Setting) Status {
 	ctx, cancel := context.WithTimeout(ctx, checkTimeout)
 	defer cancel()
 	result := shell.Run(ctx, shell.Command{Script: setting.Check.Command, AsAdmin: setting.Check.RequiresAdmin})
-	status := Status{State: NotApplied, Output: result.Output, Detail: result.Stderr}
+	status := Status{State: NotApplied, Output: result.Output, Stderr: result.Stderr}
 	if result.Err != nil {
-		if status.Detail == "" {
-			status.Detail = result.Err.Error()
-		}
+		status.Error = result.Err.Error()
 		return status
 	}
 	if setting.Check.Match.Matches(result.Output) {

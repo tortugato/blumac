@@ -16,4 +16,4 @@ func (p placeholder) Help() string { return "" }
 
 func (p placeholder) Update(tea.Msg) (screen, tea.Cmd) { return p, nil }
 
-func (p placeholder) View() string { return mutedStyle.Render(p.message) }
+func (p placeholder) View() string { return p.message }

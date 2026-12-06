@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"strconv"
+	"strings"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
@@ -58,6 +59,7 @@ type app struct {
 	tabs    []screen
 	active  int
 	width   int
+	height  int
 }
 
 func newApp(options Options, tabs []screen) app {
@@ -76,7 +78,7 @@ func (a app) Init() tea.Cmd {
 func (a app) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
-		a.width = msg.Width
+		a.width, a.height = msg.Width, msg.Height
 		return a.resizeTabs(msg), nil
 	case tea.KeyPressMsg:
 		if updated, cmd, handled := a.handleGlobalKey(msg.String()); handled {
@@ -88,6 +90,7 @@ func (a app) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			a.active = tab
 			return a, nil
 		}
+		return a.updateTab(a.active, toContent(click))
 	}
 	if isInput(msg) {
 		return a.updateTab(a.active, msg)
@@ -102,6 +105,14 @@ func isInput(msg tea.Msg) bool {
 		return true
 	}
 	return false
+}
+
+// toContent moves a click into the coordinates of the tab content,
+// which starts below the padding, header, divider and a blank line.
+func toContent(click tea.Mouse) tea.MouseClickMsg {
+	click.X -= horizontalPadding
+	click.Y -= verticalPadding + 3
+	return tea.MouseClickMsg(click)
 }
 
 // broadcast passes msg to every tab, so results of background work
@@ -152,8 +163,12 @@ func (a app) handleGlobalKey(key string) (app, tea.Cmd, bool) {
 }
 
 func (a app) View() tea.View {
+	// Cut lines to the window, so the terminal never wraps them and breaks the layout.
+	fit := lipgloss.NewStyle().MaxWidth(max(a.width-2*horizontalPadding, 1))
+	// Fill the tab to its full height, so the footer always sits at the bottom of the window.
+	tab := fit.Height(max(a.height-chromeHeight, 0)).Render(a.tabs[a.active].View())
 	content := lipgloss.JoinVertical(lipgloss.Left,
-		a.header(), a.divider(), "", a.tabs[a.active].View(), "", a.footer())
+		a.header(), a.divider(), "", tab, "", fit.Render(a.footer()))
 	view := tea.NewView(appStyle.Render(content))
 	view.AltScreen = true
 	view.MouseMode = tea.MouseModeCellMotion
@@ -167,5 +182,15 @@ func (a app) footer() string {
 	if help := a.tabs[a.active].Help(); help != "" {
 		keys = help + " · " + keys
 	}
-	return mutedStyle.Render(keys)
+	return renderHelp(keys)
+}
+
+// renderHelp highlights the key of each "key description" entry, e.g. "q quit".
+func renderHelp(help string) string {
+	entries := strings.Split(help, " · ")
+	for i, entry := range entries {
+		key, description, _ := strings.Cut(entry, " ")
+		entries[i] = keyStyle.Render(key) + " " + description
+	}
+	return strings.Join(entries, mutedStyle.Render(" · "))
 }

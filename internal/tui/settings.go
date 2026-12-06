@@ -1,24 +1,41 @@
 package tui
 
 import (
+	"cmp"
 	"context"
+	"slices"
 	"strconv"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 
 	"github.com/tortugato/blumac/internal/settings"
 )
 
-// maxParallelChecks limits how many check commands run at the same time.
-const maxParallelChecks = 8
+const (
+	// maxParallelChecks limits how many check commands run at the same time.
+	maxParallelChecks = 8
+	// contentTop is the number of fixed lines above the list or detail view:
+	// summary, the boxed buttons and a notice line.
+	contentTop = 1 + buttonHeight + 1
+	// buttonTop is the first line of the buttons.
+	buttonTop = 1
+)
 
-// settingsScreen lists every setting by group with its live status (read-only for now).
+// settingsScreen lists every setting by group with its live status; the user
+// selects settings (or a preset) and opens a detail view per setting.
 type settingsScreen struct {
-	settings []settings.Setting
-	statuses []settings.Status
-	engine   settings.Engine
-	scroll   scroller
+	settings   []settings.Setting
+	statuses   []settings.Status
+	engine     settings.Engine
+	selection  selection
+	cursor     int  // index into settings
+	showDetail bool // the detail view of the setting under the cursor is open
+	list       scroller
+	detail     scroller
+	width      int
+	notice     string // one-line message below the buttons, until the next key or click
 }
 
 // statusMsg carries the result of one status check.
@@ -28,16 +45,74 @@ type statusMsg struct {
 }
 
 func newSettingsScreen(catalog []settings.Setting, engine settings.Engine) screen {
+	sorted := listOrder(catalog)
 	return settingsScreen{
-		settings: catalog,
-		statuses: make([]settings.Status, len(catalog)), // all start as Checking
+		settings: sorted,
+		statuses: make([]settings.Status, len(sorted)), // all start as Checking
 		engine:   engine,
+		cursor:   firstChangeable(sorted),
 	}
+}
+
+// firstChangeable is where the cursor starts: the first setting below the checks.
+func firstChangeable(sorted []settings.Setting) int {
+	return max(slices.IndexFunc(sorted, func(setting settings.Setting) bool { return rank(setting) > 0 }), 0)
+}
+
+// listOrder sorts the catalog the way the list shows it: the checks first, then the
+// groups in catalog order; inside each, the main settings before expert and optional ones.
+func listOrder(catalog []settings.Setting) []settings.Setting {
+	groups := map[string]int{}
+	for _, setting := range catalog {
+		if _, ok := groups[listHeading(setting)]; !ok {
+			groups[listHeading(setting)] = len(groups)
+		}
+	}
+	sorted := slices.Clone(catalog)
+	slices.SortStableFunc(sorted, func(a, b settings.Setting) int {
+		return cmp.Or(
+			cmp.Compare(rank(a), rank(b)),
+			cmp.Compare(groups[listHeading(a)], groups[listHeading(b)]),
+			compareBool(isExtra(a), isExtra(b)),
+		)
+	})
+	return sorted
+}
+
+// isExtra reports whether a setting is shown below the Expert or Optional divider.
+func isExtra(setting settings.Setting) bool {
+	return setting.Tier == settings.TierExpert || setting.Optional
+}
+
+func compareBool(a, b bool) int {
+	switch {
+	case a == b:
+		return 0
+	case a:
+		return 1
+	}
+	return -1
+}
+
+func rank(setting settings.Setting) int {
+	if setting.Tier == settings.TierCheckOnly {
+		return 0
+	}
+	return 1
 }
 
 func (s settingsScreen) Title() string { return "Settings" }
 
-func (s settingsScreen) Help() string { return "↑↓ scroll" }
+func (s settingsScreen) Help() string {
+	if s.showDetail {
+		return "↑↓ scroll · space select · esc back"
+	}
+	move := "↑↓ move"
+	if s.columnCount() == 2 {
+		move = "↑↓←→ move"
+	}
+	return move + " · space select · enter details" // the buttons show their own keys
+}
 
 // Init runs all status checks in the background, a few at a time.
 func (s settingsScreen) Init() tea.Cmd {
@@ -54,34 +129,197 @@ func (s settingsScreen) Init() tea.Cmd {
 }
 
 func (s settingsScreen) Update(msg tea.Msg) (screen, tea.Cmd) {
-	if msg, ok := msg.(statusMsg); ok {
+	switch msg := msg.(type) {
+	case statusMsg:
 		s.statuses[msg.index] = msg.status
 		return s, nil
+	case tea.WindowSizeMsg:
+		s.width = msg.Width
+		s.list = s.list.withHeight(msg.Height - contentTop)
+		s.detail = s.detail.withHeight(msg.Height - contentTop)
+		return s.moveCursor(0), nil // keep the cursor in view
+	case tea.KeyPressMsg:
+		s.notice = ""
+		return s.handleKey(msg.String())
+	case tea.MouseClickMsg:
+		s.notice = ""
+		return s.handleClick(msg.Mouse())
 	}
-	s.scroll = s.scroll.update(msg, len(s.lines()))
+	if s.showDetail {
+		s.detail = s.detail.update(msg, len(s.detailLines()))
+	} else {
+		s.list = s.list.update(msg, len(s.listLines()))
+	}
 	return s, nil
 }
 
 func (s settingsScreen) View() string {
-	return s.scroll.view(s.lines())
-}
-
-// lines renders the summary and the grouped list, one entry per line.
-func (s settingsScreen) lines() []string {
-	lines := []string{s.summary()}
-	group := ""
-	for i, setting := range s.settings {
-		if setting.Group != group {
-			group = setting.Group
-			lines = append(lines, "", groupStyle.Render(group))
-		}
-		lines = append(lines, settingLine(setting, s.statuses[i]))
+	content := s.list.view(s.lineTexts(s.listLines()))
+	if s.showDetail {
+		content = s.detail.view(s.detailLines())
 	}
-	return lines
+	return lipgloss.JoinVertical(lipgloss.Left,
+		s.summary(), renderButtons(s.buttons()), noticeStyle.Render(s.notice), content)
 }
 
-// summary counts applied settings per tier, e.g. "Recommended 18/21 · Expert 6/13 · Checks 7/7".
-// Optional checks are left out: a failed optional check is not a problem.
+// handleKey handles the keys of both views.
+func (s settingsScreen) handleKey(key string) (screen, tea.Cmd) {
+	switch key {
+	case "space":
+		s.selection = s.selection.toggle(s.settings, s.statuses, s.cursor)
+	case "p":
+		if !s.showDetail {
+			s.selection = s.selection.next()
+		}
+	case "a", "r", "b":
+		return s.action(key)
+	case "enter":
+		s.showDetail = true
+		s.detail = scroller{height: s.detail.height}
+	case "esc":
+		s.showDetail = false
+	default:
+		if s.showDetail {
+			s.detail = s.detail.scrollBy(s.detail.keyStep(key), len(s.detailLines()))
+		} else {
+			s = s.navigate(key)
+		}
+	}
+	return s, nil
+}
+
+// handleClick handles a left click on a button or a list row (x, y relative to the tab content).
+func (s settingsScreen) handleClick(click tea.Mouse) (screen, tea.Cmd) {
+	if click.Button != tea.MouseLeft {
+		return s, nil
+	}
+	if click.Y >= buttonTop && click.Y < buttonTop+buttonHeight {
+		if key := buttonAt(s.buttons(), click.X); key != "" {
+			return s.handleKey(key)
+		}
+		return s, nil
+	}
+	if !s.showDetail {
+		return s.clickRow(click.X, click.Y-contentTop)
+	}
+	return s, nil
+}
+
+// action starts applying, reverting or restoring (built in the next step).
+func (s settingsScreen) action(key string) (screen, tea.Cmd) {
+	s.notice = map[string]string{
+		"a": "Apply is not built yet.",
+		"r": "Revert is not built yet.",
+		"b": "Restore from a backup is not built yet.",
+	}[key]
+	return s, nil
+}
+
+// targets returns the settings that apply and revert act on: in the detail view
+// the setting shown, otherwise the selection, or the setting under the cursor if nothing is selected.
+func (s settingsScreen) targets() []int {
+	if !s.showDetail {
+		var selected []int
+		for i, setting := range s.settings {
+			if s.selection.has(setting, s.statuses[i]) {
+				selected = append(selected, i)
+			}
+		}
+		if len(selected) > 0 {
+			return selected
+		}
+	}
+	if selectable(s.settings[s.cursor], s.statuses[s.cursor]) {
+		return []int{s.cursor}
+	}
+	return nil
+}
+
+// buttons are the actions shown above the content; every button also has a key.
+// Narrow windows get short labels, so the row still fits.
+func (s settingsScreen) buttons() []button {
+	buttons := s.buttonsWith(false)
+	if lipgloss.Width(renderButtons(buttons)) > s.width {
+		buttons = s.buttonsWith(true)
+	}
+	return buttons
+}
+
+func (s settingsScreen) buttonsWith(short bool) []button {
+	toApply, toRevert := 0, 0
+	for _, i := range s.targets() {
+		switch s.statuses[i].State {
+		case settings.Applied:
+			toRevert++
+		case settings.NotApplied, settings.NeedsAdmin:
+			toApply++
+		}
+	}
+	first := button{label: presetLabel(s.selection.preset, short), key: "p", enabled: true}
+	last := button{label: restoreLabel(short), key: "b", enabled: true}
+	if s.showDetail {
+		first = button{label: "‹ Back", key: "esc", enabled: true}
+		last = button{label: s.selectLabel(), key: "space", enabled: selectable(s.settings[s.cursor], s.statuses[s.cursor])}
+	}
+	buttons := []button{
+		first,
+		{label: countLabel("Apply", toApply), key: "a", enabled: toApply > 0},
+		{label: countLabel("Revert", toRevert), key: "r", enabled: toRevert > 0},
+		last,
+	}
+	for i, width := range s.buttonWidths(short) {
+		buttons[i].width = width
+	}
+	return buttons
+}
+
+// buttonWidths fit the longest label each button can show, in both views,
+// so the buttons never change size or move.
+func (s settingsScreen) buttonWidths(short bool) []int {
+	presets := make([]string, 0, presetCustom+1)
+	for p := range presetCustom + 1 {
+		presets = append(presets, presetLabel(p, short))
+	}
+	most := len(s.settings)
+	return []int{
+		max(slotWidth("p", presets...), slotWidth("esc", "‹ Back")),
+		slotWidth("a", countLabel("Apply", most)),
+		slotWidth("r", countLabel("Revert", most)),
+		max(slotWidth("b", restoreLabel(short)), slotWidth("space", "Select", "Unselect")),
+	}
+}
+
+func presetLabel(p preset, short bool) string {
+	if short {
+		return p.String()
+	}
+	return "Preset: " + p.String()
+}
+
+func restoreLabel(short bool) string {
+	if short {
+		return "Restore"
+	}
+	return "Restore backup"
+}
+
+func (s settingsScreen) selectLabel() string {
+	if s.selection.has(s.settings[s.cursor], s.statuses[s.cursor]) {
+		return "Unselect"
+	}
+	return "Select"
+}
+
+// countLabel adds a count to a button label when more than one setting is affected.
+func countLabel(label string, count int) string {
+	if count > 1 {
+		return label + " " + strconv.Itoa(count)
+	}
+	return label
+}
+
+// summary counts applied settings per tier, e.g. "Recommended 18/21 · Expert 6/13 · Checks 7/7",
+// with a legend of the state icons when it fits.
 func (s settingsScreen) summary() string {
 	tiers := []struct{ tier, label string }{
 		{settings.TierRecommended, "Recommended"},
@@ -90,25 +328,67 @@ func (s settingsScreen) summary() string {
 	}
 	parts := make([]string, 0, len(tiers)+1)
 	for _, tier := range tiers {
-		applied, total := s.count(tier.tier)
-		parts = append(parts, tier.label+" "+strconv.Itoa(applied)+"/"+strconv.Itoa(total))
+		parts = append(parts, tier.label+" "+s.countText(s.tierIndices(tier.tier)))
 	}
 	if checking := s.checking(); checking > 0 {
 		parts = append(parts, "checking "+strconv.Itoa(checking)+"…")
 	}
-	return mutedStyle.Render(strings.Join(parts, " · "))
+	return beside(strings.Join(parts, dotSeparator), legend(), s.width)
 }
 
-func (s settingsScreen) count(tier string) (applied, total int) {
+func (s settingsScreen) tierIndices(tier string) []int {
+	var indices []int
 	for i, setting := range s.settings {
-		if setting.Tier == tier && !setting.Optional {
-			total++
-			if s.statuses[i].State == settings.Applied {
-				applied++
-			}
+		if setting.Tier == tier {
+			indices = append(indices, i)
 		}
 	}
-	return applied, total
+	return indices
+}
+
+// countText is "applied/total" without optional settings: green when complete,
+// red when a recommended setting or a check is missing, plain when only expert ones are off.
+func (s settingsScreen) countText(indices []int) string {
+	applied, total, missing := 0, 0, false
+	for _, i := range indices {
+		setting := s.settings[i]
+		if setting.Optional {
+			continue
+		}
+		total++
+		switch s.statuses[i].State {
+		case settings.Applied:
+			applied++
+		case settings.NotApplied:
+			missing = missing || setting.Tier != settings.TierExpert
+		}
+	}
+	text := strconv.Itoa(applied) + "/" + strconv.Itoa(total)
+	switch {
+	case applied == total:
+		return appliedStyle.Render(text)
+	case missing:
+		return notAppliedStyle.Render(text)
+	}
+	return text
+}
+
+// legend explains the state icons.
+func legend() string {
+	return strings.Join([]string{
+		appliedStyle.Render("✓") + " applied",
+		notAppliedStyle.Render("✗") + " not applied",
+		"○ optional, not applied",
+	}, dotSeparator)
+}
+
+// beside puts right after left with a wide gap, or leaves it out when both do not fit.
+func beside(left, right string, width int) string {
+	const gap = "      "
+	if lipgloss.Width(left+gap+right) > width {
+		return left
+	}
+	return left + gap + right
 }
 
 func (s settingsScreen) checking() int {
@@ -119,47 +399,4 @@ func (s settingsScreen) checking() int {
 		}
 	}
 	return count
-}
-
-// settingLine renders "  ✓ Title" plus a hint for expert, check-only and unusual states.
-func settingLine(setting settings.Setting, status settings.Status) string {
-	line := "  " + stateIcon(setting, status.State) + " " + setting.Title
-	var hints []string
-	switch setting.Tier {
-	case settings.TierExpert:
-		hints = append(hints, "expert")
-	case settings.TierCheckOnly:
-		hints = append(hints, "check only")
-	}
-	if setting.Optional {
-		hints = append(hints, "optional")
-	}
-	switch status.State {
-	case settings.Unsupported:
-		hints = append(hints, "not available on this macOS")
-	case settings.NeedsAdmin:
-		hints = append(hints, "needs admin to check")
-	}
-	if len(hints) > 0 {
-		line += mutedStyle.Render(" · " + strings.Join(hints, " · "))
-	}
-	return line
-}
-
-// stateIcon: ✓ applied, ✗ recommended or check-only not met, ○ expert or optional setting not applied.
-func stateIcon(setting settings.Setting, state settings.State) string {
-	switch state {
-	case settings.Applied:
-		return appliedStyle.Render("✓")
-	case settings.NotApplied:
-		if setting.Tier == settings.TierExpert || setting.Optional {
-			return mutedStyle.Render("○")
-		}
-		return notAppliedStyle.Render("✗")
-	case settings.Unsupported:
-		return mutedStyle.Render("–")
-	case settings.NeedsAdmin:
-		return mutedStyle.Render("?")
-	}
-	return mutedStyle.Render("·") // checking
 }
