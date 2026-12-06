@@ -8,6 +8,8 @@ type placeholder struct {
 	message string
 }
 
+func (p placeholder) Init() tea.Cmd { return nil }
+
 func (p placeholder) Title() string { return p.title }
 
 func (p placeholder) Help() string { return "" }

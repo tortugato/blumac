@@ -2,20 +2,40 @@
 package tui
 
 import (
+	"context"
+	"fmt"
 	"strconv"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
+
+	"github.com/tortugato/blumac/catalog"
+	"github.com/tortugato/blumac/internal/settings"
 )
 
-// Run starts the terminal UI and blocks until the user quits.
+// chromeHeight is the number of lines around the tab content:
+// padding (2), header, divider, two blank lines and the footer.
+const chromeHeight = 2*verticalPadding + 5
+
+// Run loads the catalogs, starts the terminal UI and blocks until the user quits.
 func Run(version string) error {
-	_, err := tea.NewProgram(newApp(version)).Run()
+	files, err := catalog.SettingsFiles()
+	if err != nil {
+		return fmt.Errorf("read settings catalog: %w", err)
+	}
+	settingsCatalog, err := settings.Load(files)
+	if err != nil {
+		return err
+	}
+	checker := settings.NewChecker(context.Background())
+	tabs := []screen{newSettingsScreen(settingsCatalog, checker), newAppsScreen()}
+	_, err = tea.NewProgram(newApp(version, tabs)).Run()
 	return err
 }
 
 // screen is the content of one tab.
 type screen interface {
+	Init() tea.Cmd
 	Title() string
 	Help() string
 	Update(msg tea.Msg) (screen, tea.Cmd)
@@ -29,19 +49,24 @@ type app struct {
 	width   int
 }
 
-func newApp(version string) app {
-	return app{version: version, tabs: []screen{newSettingsScreen(), newAppsScreen()}}
+func newApp(version string, tabs []screen) app {
+	return app{version: version, tabs: tabs}
 }
 
+// Init starts the initial work of every tab, e.g. the status checks.
 func (a app) Init() tea.Cmd {
-	return nil
+	cmds := make([]tea.Cmd, len(a.tabs))
+	for i, tab := range a.tabs {
+		cmds[i] = tab.Init()
+	}
+	return tea.Batch(cmds...)
 }
 
 func (a app) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		a.width = msg.Width
-		return a, nil
+		return a.resizeTabs(msg), nil
 	case tea.KeyPressMsg:
 		if updated, cmd, handled := a.handleGlobalKey(msg.String()); handled {
 			return updated, cmd
@@ -53,9 +78,46 @@ func (a app) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return a, nil
 		}
 	}
-	updated, cmd := a.tabs[a.active].Update(msg)
-	a.tabs[a.active] = updated
+	if isInput(msg) {
+		return a.updateTab(a.active, msg)
+	}
+	return a.broadcast(msg)
+}
+
+// isInput reports whether msg is keyboard or mouse input, which only the active tab gets.
+func isInput(msg tea.Msg) bool {
+	switch msg.(type) {
+	case tea.KeyPressMsg, tea.KeyReleaseMsg, tea.MouseMsg:
+		return true
+	}
+	return false
+}
+
+// broadcast passes msg to every tab, so results of background work
+// (e.g. finished status checks) reach their tab even when it is not shown.
+func (a app) broadcast(msg tea.Msg) (app, tea.Cmd) {
+	cmds := make([]tea.Cmd, len(a.tabs))
+	for i := range a.tabs {
+		a, cmds[i] = a.updateTab(i, msg)
+	}
+	return a, tea.Batch(cmds...)
+}
+
+// updateTab passes msg to one tab.
+func (a app) updateTab(index int, msg tea.Msg) (app, tea.Cmd) {
+	updated, cmd := a.tabs[index].Update(msg)
+	a.tabs[index] = updated
 	return a, cmd
+}
+
+// resizeTabs tells every tab how much space it has inside the window chrome.
+func (a app) resizeTabs(window tea.WindowSizeMsg) app {
+	content := tea.WindowSizeMsg{
+		Width:  max(window.Width-2*horizontalPadding, 0),
+		Height: max(window.Height-chromeHeight, 1),
+	}
+	a, _ = a.broadcast(content)
+	return a
 }
 
 // handleGlobalKey handles keys that work in every tab.
