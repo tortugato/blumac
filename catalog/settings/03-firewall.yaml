@@ -48,8 +48,8 @@ settings:
     title: Ask before signed apps accept connections
     description: >-
       By default, the firewall lets every signed app accept incoming connections.
-      With this setting macOS asks first. Warning: AirDrop then stops working until
-      you allow sharingd and rapportd (see the drduh guide).
+      With this setting macOS asks first.
+    warning: AirDrop stops working until you allow sharingd and rapportd (see the drduh guide).
     domain: security
     tier: expert
     security_impact: raises
@@ -73,7 +73,7 @@ settings:
     title: Block all incoming connections
     description: >-
       The firewall blocks every incoming connection except basic network services.
-      Warning: sharing services, AirPlay to this Mac and some apps stop working.
+    warning: Sharing services, AirPlay to this Mac and some apps stop working.
     domain: security
     tier: expert
     security_impact: raises

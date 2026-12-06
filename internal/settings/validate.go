@@ -26,13 +26,25 @@ func validateSetting(setting Setting, entry string, problems *catalog.Problems) 
 	problems.Require(entry, "group", setting.Group)
 	problems.Require(entry, "check.command", setting.Check.Command)
 	problems.OneOf(entry, "domain", setting.Domain, "security", "privacy", "preference")
-	problems.OneOf(entry, "tier", setting.Tier, TierRecommended, TierExpert, TierCheckOnly)
-	// "lowers" is deliberately not allowed: Security > Privacy > Convenience.
-	problems.OneOf(entry, "security_impact", setting.SecurityImpact, "raises", "neutral")
+	problems.OneOf(entry, "tier", setting.Tier, TierRecommended, TierExpert, TierCheckOnly, TierTweak)
+	problems.OneOf(entry, "security_impact", setting.SecurityImpact, ImpactRaises, ImpactNeutral, ImpactLowers)
+	validateLowers(setting, entry, problems)
 	validateMatch(setting.Check.Match, entry, problems)
 	validateMacOS(setting.MacOS, entry, problems)
 	validateReferences(setting, entry, problems)
 	validateCommands(setting, entry, problems)
+}
+
+// validateLowers keeps Security > Privacy > Convenience: a setting that lowers
+// security must be expert, so no preset selects it, and must say what is lost.
+func validateLowers(setting Setting, entry string, problems *catalog.Problems) {
+	if !setting.LowersSecurity() {
+		return
+	}
+	if setting.Tier != TierExpert {
+		problems.Add(entry, "security_impact lowers is only allowed for expert settings")
+	}
+	problems.Require(entry, "warning", setting.Warning)
 }
 
 func validateMatch(match Match, entry string, problems *catalog.Problems) {

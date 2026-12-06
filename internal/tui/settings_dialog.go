@@ -55,7 +55,7 @@ func (s settingsScreen) dialogAction(key string) (screen, tea.Cmd) {
 		case "enter":
 			return s.restoreBackup(d.field.value), nil
 		case browseKey:
-			return s, chooseFile(s.session)
+			return s, s.owned(chooseFile(s.session))
 		}
 	case summaryDialog:
 		if key != "enter" && key != "esc" {

@@ -1,0 +1,139 @@
+# Settings catalog: Dock (Tweaks tab). Schema and conventions: docs/SPEC.md §5.
+group: Dock
+settings:
+  - id: dock-empty
+    title: Remove pinned apps and folders from the Dock
+    description: >-
+      The Dock only shows Finder, the Trash and the apps that are running. Revert
+      brings back Apple's default Dock apps, not your own earlier layout.
+    domain: preference
+    tier: tweak
+    security_impact: neutral
+    check:
+      command: |
+        defaults read com.apple.dock persistent-apps
+        defaults read com.apple.dock persistent-others
+      match: { type: regex, value: '^\(\s*\)\s*\(\s*\)$' }
+    apply: |
+      defaults write com.apple.dock persistent-apps -array
+      defaults write com.apple.dock persistent-others -array
+      killall Dock
+    revert: |
+      defaults delete com.apple.dock persistent-apps
+      defaults delete com.apple.dock persistent-others
+      killall Dock
+    references:
+      - https://nix-darwin.github.io/nix-darwin/manual/index.html#opt-system.defaults.dock.persistent-apps
+      - https://github.com/mathiasbynens/dotfiles/blob/main/.macos
+
+  - id: dock-hide-recents
+    title: Hide recent apps in the Dock
+    description: The Dock no longer adds a section with recently used apps.
+    domain: preference
+    tier: tweak
+    security_impact: neutral
+    check:
+      command: defaults read com.apple.dock show-recents
+      match: { type: equals, value: "0" }
+    apply: |
+      defaults write com.apple.dock show-recents -bool false
+      killall Dock
+    revert: |
+      defaults delete com.apple.dock show-recents
+      killall Dock
+    references:
+      - https://macos-defaults.com/dock/show-recents.html
+
+  - id: dock-autohide
+    title: Hide the Dock automatically
+    description: The Dock slides in when the pointer reaches the edge of the screen.
+    domain: preference
+    tier: tweak
+    security_impact: neutral
+    check:
+      command: defaults read com.apple.dock autohide
+      match: { type: equals, value: "1" }
+    apply: |
+      defaults write com.apple.dock autohide -bool true
+      killall Dock
+    revert: |
+      defaults delete com.apple.dock autohide
+      killall Dock
+    references:
+      - https://macos-defaults.com/dock/autohide.html
+
+  - id: dock-minimize-into-app
+    title: Minimize windows into their app icon
+    description: Minimized windows go into the app's Dock icon instead of a separate tile.
+    domain: preference
+    tier: tweak
+    security_impact: neutral
+    check:
+      command: defaults read com.apple.dock minimize-to-application
+      match: { type: equals, value: "1" }
+    apply: |
+      defaults write com.apple.dock minimize-to-application -bool true
+      killall Dock
+    revert: |
+      defaults delete com.apple.dock minimize-to-application
+      killall Dock
+    references:
+      - https://nix-darwin.github.io/nix-darwin/manual/index.html#opt-system.defaults.dock.minimize-to-application
+      - https://github.com/mathiasbynens/dotfiles/blob/main/.macos
+
+  - id: dock-scale-effect
+    title: Minimize windows with the scale effect
+    description: Windows shrink straight into the Dock instead of the slower genie effect.
+    domain: preference
+    tier: tweak
+    security_impact: neutral
+    check:
+      command: defaults read com.apple.dock mineffect
+      match: { type: equals, value: scale }
+    apply: |
+      defaults write com.apple.dock mineffect -string scale
+      killall Dock
+    revert: |
+      defaults delete com.apple.dock mineffect
+      killall Dock
+    references:
+      - https://macos-defaults.com/dock/mineffect.html
+
+  - id: dock-no-launch-animation
+    title: Do not bounce app icons when they open
+    description: App icons in the Dock stay still while their app starts.
+    domain: preference
+    tier: tweak
+    security_impact: neutral
+    check:
+      command: defaults read com.apple.dock launchanim
+      match: { type: equals, value: "0" }
+    apply: |
+      defaults write com.apple.dock launchanim -bool false
+      killall Dock
+    revert: |
+      defaults delete com.apple.dock launchanim
+      killall Dock
+    references:
+      - https://nix-darwin.github.io/nix-darwin/manual/index.html#opt-system.defaults.dock.launchanim
+      - https://github.com/mathiasbynens/dotfiles/blob/main/.macos
+
+  - id: spaces-fixed-order
+    title: Keep Spaces in a fixed order
+    description: >-
+      Mission Control no longer rearranges Spaces by how recently you used them,
+      so each desktop stays where you put it.
+    domain: preference
+    tier: tweak
+    security_impact: neutral
+    check:
+      command: defaults read com.apple.dock mru-spaces
+      match: { type: equals, value: "0" }
+    apply: |
+      defaults write com.apple.dock mru-spaces -bool false
+      killall Dock
+    revert: |
+      defaults delete com.apple.dock mru-spaces
+      killall Dock
+    references:
+      - https://macos-defaults.com/mission-control/mru-spaces.html

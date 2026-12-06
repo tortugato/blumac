@@ -10,7 +10,7 @@ One command on a fresh Mac opens a full-screen terminal UI. From there you can:
 Inspired by Chris Titus's [WinUtil](https://github.com/ChrisTitusTech/winutil) and [linutil](https://github.com/ChrisTitusTech/linutil), and built for macOS.
 
 ## 2. Guiding principles
-1. **Security > Privacy > Convenience.** A setting must never lower security to gain privacy. Gatekeeper, XProtect, SIP and automatic security updates are only *checked*, never disabled, even though they talk to Apple.
+1. **Security > Privacy > Convenience.** No preset ever lowers security to gain privacy. A few expert settings trade some security for privacy (e.g. Location Services off, which disables Find My Mac): they are marked ⚠, say what you lose, and are only ever selected by hand. Gatekeeper, XProtect, SIP and automatic security updates are only *checked*, never disabled, even though they talk to Apple.
 2. **Transparent:** every setting shows its exact check, apply and revert commands, and links a source (Apple docs, drduh guide, CIS benchmark, …).
 3. **Reversible:** every change that blumac applies can be undone. Before applying, it records the previous state: in memory for the session, or, if you choose, in a backup file you can restore later. blumac never stores anything on your Mac on its own.
 4. **Safe by default:** dry-run mode, a confirmation before applying, and no hidden network calls besides Homebrew and the GitHub release download.
@@ -32,7 +32,7 @@ flowchart LR
     user(["User"]) -->|"one-line install (curl, sh)"| installer["install.sh"]
     installer -->|"download + verify checksum"| binary["blumac binary"]
     binary --> tui["TUI: Bubble Tea"]
-    tui --> settingsPane["Settings screen"]
+    tui --> settingsPane["Settings and Tweaks tabs"]
     tui --> appsPane["Apps screen"]
     settingsPane --> engine["Settings engine"]
     appsPane --> brew["Homebrew adapter"]
@@ -65,41 +65,49 @@ settings:
     title: Enable Application Firewall
     description: …
     domain: security                   # security | privacy | preference
-    tier: recommended                  # recommended | expert | check-only
+    tier: recommended                  # recommended | expert | check-only | tweak
     optional: false                    # check-only: true shows a failed check as optional (e.g. Lockdown Mode)
-    security_impact: raises            # raises | neutral  (lowers is rejected by CI)
+    security_impact: raises            # raises | neutral | lowers (lowers: expert only, with a warning)
+    warning: "…"                       # optional: what breaks or what you give up; required for lowers
     requires_admin: true
     macos: { min: "14.0" }             # optional version range
     check:
       command: "…"                     # runs as the user
       requires_admin: false            # optional: true only if a normal user can't read the state
+      available: "…"                   # optional: exits 0 if this Mac can have the setting (e.g. Touch ID hardware)
       match: { type: equals, value: "1" }  # equals | contains | not_contains | regex
     apply:  "…"
     revert: "…"                        # required unless tier = check-only
     references: ["https://github.com/drduh/macOS-Security-and-Privacy-Guide#firewall"]
 ```
 - **Commands** run with `/bin/sh -e` and a fixed `PATH` of system tools, so tools from Homebrew or GNU coreutils can't change the result. A check that exits with an error counts as *not applied*; the output is trimmed before matching.
+- **No sandboxed app preferences (yet):** settings of sandboxed apps (TextEdit, Safari, Mail, …) live in their app container, which macOS only lets the terminal change with Full Disk Access. See the ROADMAP for temporary Full Disk Access.
+- **Not available on this Mac:** a setting outside its `macos` range, or whose `check.available` command fails, is shown but can't be selected and doesn't count towards the totals.
 - **Root:** `apply` and `revert` run through `sudo` when `requires_admin` is set. Per-user preferences (`defaults write com.apple.x`) belong in entries without it, otherwise they would change root's preferences.
 - **Revert** restores the *not applied* state. blumac only applies settings whose check fails, so this is the state from before. Where macOS's default is a missing key, revert uses `defaults delete`. `revert` also gets the check output from before the change in `$BLUMAC_PREVIOUS`, e.g. to restore the previous computer name.
 - **Backup before applying:** Apply lists the settings it will change and asks whether to back up their current state. *Save and apply* writes a JSON file (default `~/blumac-backup-<date>-<time>.json`, readable only by you, never overwritten) that a later session can import; *Apply without backup* keeps the record in memory for this session only. The file holds setting IDs, times and the earlier check output, never commands.
 - **Restore:** *Restore backup* loads such a file (typed path, or the Finder file dialog). The settings in it that are applied now get selected, so *Revert* brings back the state from the backup.
 - **Dry run:** `blumac --dry-run` runs every check, but apply and revert only report what they would do.
-- **Presets:** *Recommended* = every `tier: recommended` setting that is not applied yet. *Expert* = Recommended plus `tier: expert`. *None* = nothing. *Custom* = your own selection.
+- **Presets:** *Recommended* = every `tier: recommended` setting that is not applied yet. *Expert* = Recommended plus `tier: expert`, except settings that lower security. *None* = nothing. *Custom* = your own selection.
+- **Tweaks:** `tier: tweak` entries (Dock, Finder view, desktop, dialogs, Touch ID for sudo) are about looks and comfort, not security. They have their own **Tweaks** tab, start unselected, and no security preset ever selects them; its preset button only switches between *None* and *All*. A tweak that is not applied is never shown as a problem.
 - **check-only** entries (Gatekeeper, SIP, XProtect, FileVault status, …) are reported and never changed automatically. Their `title` is the statement when the check passes (*FileVault is on*); `title_not_met` is required and is shown when it fails (*FileVault is off*).
-- CI checks the catalog: unique IDs, required fields, a `revert` where needed, and no `security_impact: lowers`.
+- CI checks the catalog: unique IDs, required fields, a `revert` where needed, and `security_impact: lowers` only on expert settings that have a `warning`.
 
 ### Settings screen
 - **List:** the checks first (read-only, change them in System Settings), then one panel per group in catalog order, with expert and optional entries below a dashed divider. Two columns from 124 terminal columns on, so the list rarely scrolls. The cursor starts on the first setting that can change.
 - **Buttons and keys:** preset (`p`), Apply (`a`), Revert (`r`), Restore backup (`b`). Apply and Revert act on the selection, or on the setting under the cursor if nothing is selected. Every button shows its key and can be clicked.
 - **Detail view** (`enter`): description, status, facts (tier, group, impact, admin, macOS range), the check command with its output, the apply and revert commands, and the sources as clickable links.
-- **Running changes:** one sudo prompt when a setting needs admin rights, kept alive for the session; then one setting after another with progress above the footer. The outcome stays there until the next key or click; a dialog lists any failures.
+- **Running changes:** one sudo prompt when a setting needs admin rights, kept alive for the session; then one setting after another with progress above the footer. Tabs can't be switched until the run is done. The outcome stays there until the next key or click; a dialog lists any failures.
+- **Tweaks tab:** the same screen for the `tier: tweak` entries; both tabs share the undo journal and the sudo session.
 
 ### Seed content
 The catalog started from 47 settings of the author's earlier private prototype. Each was reviewed against principle 1, the [drduh guide](https://github.com/drduh/macOS-Security-and-Privacy-Guide), the [NIST macOS Security Compliance Project](https://github.com/usnistgov/macos_security) (`tahoe` rules) and [sunknudsen's archived guides](https://github.com/sunknudsen/guides/tree/main/archive), and its check was tested on macOS 27:
 - **Dropped:** disabling automatic updates (lowers security); limiting FileVault to the current user and locking typing data (not reversible); QuickLook cache (unreliable check); Spotlight indexing (little gain); NTP via pool.ntp.org (no security gain); Telnet (removed from macOS); cold boot `pmset` tweaks (Intel only; Apple silicon keeps keys in the Secure Enclave); Bluetooth setup assistant and console login (no current source); Homebrew analytics (moves to the Apps screen).
 - **check-only:** FileVault, Gatekeeper, SIP, automatic security updates (incl. XProtect data), password right after sleep, automatic login off.
-- **Expert with a warning:** Location Services and network activity while asleep (both break **Find My Mac**), Bonjour advertisements (break AirPlay and AirPrint), signed-app firewall exceptions (break AirDrop).
-- **`domain: preference`:** Finder tweaks (extensions, hidden files, auto-empty Trash, reopen windows).
+- **Expert with a warning:** Bonjour advertisements (break AirPlay and AirPrint), signed-app firewall exceptions (break AirDrop).
+- **Lowers security (⚠, expert, never in a preset):** turning off Location Services and staying off the network while asleep (TCP keepalive), because both stop **Find My Mac** from locating, locking or erasing a lost Mac. Power Nap is a separate expert setting, which Find My does not need.
+- **`domain: preference`:** Finder tweaks (extensions, hidden files, auto-empty Trash).
+- **Tweaks tab** (added later, from the author's nix-darwin config and an earlier "clean look" script): Touch ID for sudo (`/etc/pam.d/sudo_local`, left alone when another tool such as nix-darwin manages it); empty Dock, no recent apps, autohide, minimize into the app icon, scale effect, no launch bounce, fixed Spaces order; Finder column view, status and path bar, full path in the title, search the current folder; no desktop icons or drives; no reopened windows after login, expanded save and print dialogs. Left out: *recent tags off* (no source) and TextEdit in plain text (sandboxed apps keep their preferences in a container that the terminal may only write to with Full Disk Access).
 - **New:** firewall stealth mode, wake for network access, generic computer name, CUPS job history, Lockdown Mode, standard account, stored password hint (the last three check-only).
 
 ## 6. Apps catalog

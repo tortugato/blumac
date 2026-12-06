@@ -13,11 +13,12 @@
 
 ## What it will do
 - **Settings:** see the live security and privacy status of your Mac. Apply the *Recommended* or *Expert* preset, or choose settings yourself. Every change shows its exact command and can be undone.
+- **Tweaks:** tidy up the Dock, Finder and desktop (empty Dock, column view, no desktop icons) and use Touch ID for sudo. Picked by hand, in their own tab.
 - **Apps:** install a curated selection of about 50 apps through Homebrew, from security tools and private browsers to password managers and productivity apps.
 - **One command:** a single line in Terminal downloads, verifies and starts blumac.
 
 ## Principles
-1. **Security > Privacy > Convenience.** Protections such as Gatekeeper, XProtect and SIP stay on, even though they talk to Apple.
+1. **Security > Privacy > Convenience.** Protections such as Gatekeeper, XProtect and SIP stay on, even though they talk to Apple. The few expert settings that trade security for privacy are marked ⚠ and never part of a preset.
 2. **Transparent:** every setting shows its commands and links its sources.
 3. **Reversible:** every change can be rolled back.
 
@@ -25,18 +26,20 @@
 Requires Go 1.27.4 or newer (see `go.mod`). blumac targets macOS only.
 
 ```sh
-go run ./cmd/blumac            # start the TUI (click a tab, tab or 1/2 to switch; q quit)
+go run ./cmd/blumac            # start the TUI (click a tab, tab or 1/2/3 to switch; q quit)
 go run ./cmd/blumac --dry-run  # run all checks, never change anything
 go test ./...                  # tests, including catalog validation
 golangci-lint run              # lint (CI uses v2.15.0)
 ```
 
-### Settings screen
+### Settings and Tweaks tabs
+Both tabs work the same way; Tweaks starts with nothing selected, and its preset button switches between *None* and *All*.
+
 | Key | Action |
 |---|---|
 | `↑↓` `←→` (or `hjkl`) | move; `←→` switch columns on wide windows |
 | `space` | select or unselect a setting (the selection becomes *Custom*) |
-| `p` | next preset: Recommended → Expert → None |
+| `p` | next preset: Recommended → Expert → None (Tweaks: None → All) |
 | `enter` / `esc` | open / close the detail view with commands, check output and sources |
 | `a` / `r` | apply / revert the selection, or the setting under the cursor if nothing is selected |
 | `b` | restore from a backup file (`ctrl+o` opens the Finder file dialog) |

@@ -124,8 +124,9 @@ settings:
   - id: multicast-advertisements-disable
     title: Stop advertising services on the network (Bonjour)
     description: >-
-      Your Mac stops announcing its services to the local network. Warning: this
-      also turns off AirPlay to this Mac and AirPrint. Takes effect after a restart.
+      Your Mac stops announcing its services to the local network. Takes effect
+      after a restart.
+    warning: AirPlay to this Mac and AirPrint stop working.
     domain: privacy
     tier: expert
     security_impact: raises

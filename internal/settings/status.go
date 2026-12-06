@@ -16,7 +16,7 @@ const (
 	Checking    State = iota // check not finished yet
 	Applied                  // check matched
 	NotApplied               // check did not match or failed
-	Unsupported              // outside the setting's macOS version range
+	Unsupported              // not available on this Mac: outside the macOS range, or check.available failed
 	NeedsAdmin               // check needs root and there is no sudo session
 )
 
@@ -54,6 +54,9 @@ func (c Checker) Check(ctx context.Context, setting Setting) Status {
 	}
 	ctx, cancel := context.WithTimeout(ctx, checkTimeout)
 	defer cancel()
+	if !available(ctx, setting.Check) {
+		return Status{State: Unsupported}
+	}
 	result := shell.Run(ctx, shell.Command{Script: setting.Check.Command, AsAdmin: setting.Check.RequiresAdmin})
 	status := Status{State: NotApplied, Output: result.Output, Stderr: result.Stderr}
 	if result.Err != nil {
@@ -64,4 +67,9 @@ func (c Checker) Check(ctx context.Context, setting Setting) Status {
 		status.State = Applied
 	}
 	return status
+}
+
+// available runs the optional check.available command, e.g. whether the Mac has Touch ID.
+func available(ctx context.Context, check Check) bool {
+	return check.Available == "" || shell.Run(ctx, shell.Command{Script: check.Available}).Err == nil
 }

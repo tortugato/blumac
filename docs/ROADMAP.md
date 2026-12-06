@@ -22,10 +22,17 @@ Until v1.0, work is committed directly to `develop` in larger commits that each 
 - Grouped list with live status in two columns, presets (Recommended / Expert / None / Custom), detail view with commands, check output and sources
 - Apply and revert with progress and an outcome line; before applying, ask whether to save a backup; restore from a backup file (with the Finder file dialog)
 - Check titles that follow the state (*FileVault is on* / *off*)
+- Tweaks tab: Dock, Finder view, desktop and dialog tweaks and Touch ID for sudo (`tier: tweak`), selected only by hand
 
 ## Phase 4 – Apps
 - `catalog/apps.yaml` with about 50 curated apps
 - Homebrew detection and bootstrap (with `brew analytics off`), install status, installing several apps at once with progress
+
+## Phase 4.5 – Temporary Full Disk Access
+- Settings of sandboxed apps (Safari hardening, Mail remote content, TextEdit) need Full Disk Access for the terminal; entries get `requires_full_disk_access: true`
+- Only if such a setting is selected, Apply adds a step: explain why, open the Full Disk Access page in System Settings, wait until access works
+- After the run, remove the access again (`tccutil reset`), but only if the terminal didn't have it before
+- To test first: whether `tccutil reset` removes the access, and whether a running terminal picks up the switch without a restart
 
 ## Phase 5 – Distribution → v1.0.0
 - `install.sh`, README install section, demo GIF

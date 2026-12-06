@@ -26,6 +26,7 @@ const (
 // settingsScreen lists every setting by group with its live status; the user
 // selects settings (or a preset) and opens a detail view per setting.
 type settingsScreen struct {
+	tab          settingsTab
 	settings     []settings.Setting
 	statuses     []settings.Status
 	engine       settings.Engine
@@ -42,7 +43,7 @@ type settingsScreen struct {
 	run          *run    // changes in progress, or nil
 	// session ends when blumac quits; it bounds checks, changes and the sudo keep-alive.
 	session      context.Context
-	keepingAlive *bool // the sudo session is kept alive; shared by all copies of the screen
+	keepingAlive *bool // the sudo session is kept alive; shared by all tabs and copies of the screen
 }
 
 // statusMsg carries the result of one status check.
@@ -51,15 +52,17 @@ type statusMsg struct {
 	status settings.Status
 }
 
-func newSettingsScreen(session context.Context, catalog []settings.Setting, engine settings.Engine) screen {
-	sorted := listOrder(catalog)
+func newSettingsScreen(session context.Context, tab settingsTab, catalog []settings.Setting, engine settings.Engine, keepingAlive *bool) screen {
+	sorted := listOrder(tab.settingsOf(catalog))
 	return settingsScreen{
+		tab:          tab,
+		selection:    selection{preset: tab.presets[0]},
 		settings:     sorted,
 		statuses:     make([]settings.Status, len(sorted)), // all start as Checking
 		engine:       engine,
 		cursor:       firstChangeable(sorted),
 		session:      session,
-		keepingAlive: new(bool),
+		keepingAlive: keepingAlive,
 	}
 }
 
@@ -110,12 +113,12 @@ func rank(setting settings.Setting) int {
 	return 1
 }
 
-func (s settingsScreen) Title() string { return "Settings" }
+func (s settingsScreen) Title() string { return s.tab.title }
 
 func (s settingsScreen) Help() string {
 	switch {
 	case s.run != nil:
-		return "↑↓ move · changes are running, q works again when they are done"
+		return "↑↓ move · changes are running, tabs and q work again when they are done"
 	case s.dialog != nil:
 		return "enter confirm · esc cancel"
 	case s.showDetail:
@@ -133,24 +136,19 @@ func (s settingsScreen) Init() tea.Cmd {
 	limit := make(chan struct{}, maxParallelChecks)
 	cmds := make([]tea.Cmd, len(s.settings))
 	for i, setting := range s.settings {
-		cmds[i] = func() tea.Msg {
+		cmds[i] = s.owned(func() tea.Msg {
 			limit <- struct{}{}
 			defer func() { <-limit }()
 			return statusMsg{index: i, status: s.engine.Check(s.session, setting)}
-		}
+		})
 	}
 	return tea.Batch(cmds...)
 }
 
 func (s settingsScreen) Update(msg tea.Msg) (screen, tea.Cmd) {
 	switch msg := msg.(type) {
-	case statusMsg:
-		s.statuses[msg.index] = msg.status
-		return s, nil
-	case sudoCheckedMsg, sudoDoneMsg, backupDoneMsg, changeDoneMsg:
-		return s.handleRunMsg(msg)
-	case fileChosenMsg:
-		return s.fileChosen(msg), nil
+	case ownedMsg:
+		return s.handleOwned(msg)
 	case tea.PasteMsg:
 		return s.dialogInput(msg), nil
 	case tea.WindowSizeMsg:
@@ -228,7 +226,7 @@ func (s settingsScreen) handleKey(key string) (screen, tea.Cmd) {
 		s.selection = s.selection.toggle(s.settings, s.statuses, s.cursor)
 	case "p":
 		if !s.showDetail {
-			s.selection = s.selection.next()
+			s.selection = s.selection.next(s.tab.presets)
 		}
 	case "a", "r", "b":
 		return s.action(key)
@@ -387,15 +385,22 @@ func (s settingsScreen) summary() string {
 		{settings.TierRecommended, "Recommended"},
 		{settings.TierExpert, "Expert"},
 		{settings.TierCheckOnly, "Checks"},
+		{settings.TierTweak, "Tweaks"},
 	}
 	parts := make([]string, 0, len(tiers)+1)
 	for _, tier := range tiers {
-		parts = append(parts, tier.label+" "+s.countText(s.tierIndices(tier.tier)))
+		if indices := s.tierIndices(tier.tier); len(indices) > 0 { // only the tiers of this tab
+			parts = append(parts, tier.label+" "+s.countText(indices))
+		}
 	}
 	if checking := s.checking(); checking > 0 {
 		parts = append(parts, "checking "+strconv.Itoa(checking)+"…")
 	}
-	return beside(strings.Join(parts, dotSeparator), legend(), s.width)
+	icons := legend(slices.ContainsFunc(s.settings, settings.Setting.Required))
+	if slices.ContainsFunc(s.settings, settings.Setting.LowersSecurity) {
+		icons += dotSeparator + warningMark + " lowers security"
+	}
+	return beside(strings.Join(parts, dotSeparator), icons, s.width)
 }
 
 func (s settingsScreen) tierIndices(tier string) []int {
@@ -408,13 +413,13 @@ func (s settingsScreen) tierIndices(tier string) []int {
 	return indices
 }
 
-// countText is "applied/total" without optional settings: green when complete,
-// red when a recommended setting or a check is missing, plain when only expert ones are off.
+// countText is "applied/total" without optional settings and those this Mac cannot have:
+// green when complete, red when a required setting is missing, plain when only expert ones or tweaks are off.
 func (s settingsScreen) countText(indices []int) string {
 	applied, total, missing := 0, 0, false
 	for _, i := range indices {
 		setting := s.settings[i]
-		if setting.Optional {
+		if setting.Optional || s.statuses[i].State == settings.Unsupported {
 			continue
 		}
 		total++
@@ -422,7 +427,7 @@ func (s settingsScreen) countText(indices []int) string {
 		case settings.Applied:
 			applied++
 		case settings.NotApplied:
-			missing = missing || setting.Tier != settings.TierExpert
+			missing = missing || setting.Required()
 		}
 	}
 	text := strconv.Itoa(applied) + "/" + strconv.Itoa(total)
@@ -435,8 +440,11 @@ func (s settingsScreen) countText(indices []int) string {
 	return text
 }
 
-// legend explains the state icons.
-func legend() string {
+// legend explains the state icons; ✗ only where a tab has required settings.
+func legend(required bool) string {
+	if !required {
+		return appliedStyle.Render("✓") + " applied" + dotSeparator + "○ not applied"
+	}
 	return strings.Join([]string{
 		appliedStyle.Render("✓") + " applied",
 		notAppliedStyle.Render("✗") + " not applied",

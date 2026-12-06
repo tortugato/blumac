@@ -58,19 +58,3 @@ settings:
       killall Finder || true
     references:
       - https://support.apple.com/guide/mac-help/delete-files-and-folders-on-mac-mchlp1093/mac
-
-  - id: login-reopen-windows-off
-    title: Do not reopen windows after logging in
-    description: >-
-      Apps and windows that were open when you logged out or restarted stay closed
-      when you log in again.
-    domain: preference
-    tier: expert
-    security_impact: neutral
-    check:
-      command: defaults read com.apple.loginwindow TALLogoutSavesState
-      match: { type: equals, value: "0" }
-    apply: defaults write com.apple.loginwindow TALLogoutSavesState -bool false
-    revert: defaults delete com.apple.loginwindow TALLogoutSavesState
-    references:
-      - https://support.apple.com/102318

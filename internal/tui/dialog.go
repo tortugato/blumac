@@ -36,13 +36,31 @@ type dialog struct {
 func (d dialog) lines(width int) []string {
 	lines := []string{cursorStyle.Render(d.title), ""}
 	for _, line := range d.body {
-		// Wrap without trimming, so indented lines keep their indent.
-		lines = append(lines, strings.Split(lipgloss.NewStyle().Width(width).Render(line), "\n")...)
+		lines = append(lines, wrapBodyLine(line, width)...)
 	}
 	if d.field != nil {
 		lines = append(lines, "", groupStyle.Render(d.label)+"  "+d.field.view()+"  "+d.fieldHint())
 	}
 	return append(append(lines, ""), strings.Split(renderButtons(d.buttons), "\n")...)
+}
+
+// wrapBodyLine wraps one line of a dialog without trimming, so indented lines keep
+// their indent; a list item continues under its text, not under the bullet.
+func wrapBodyLine(line string, width int) []string {
+	text, isItem := strings.CutPrefix(line, bulletMark)
+	if !isItem {
+		return strings.Split(lipgloss.NewStyle().Width(width).Render(line), "\n")
+	}
+	indent := lipgloss.Width(bulletMark)
+	wrapped := strings.Split(lipgloss.NewStyle().Width(max(width-indent, 1)).Render(text), "\n")
+	for i := range wrapped {
+		prefix := strings.Repeat(" ", indent)
+		if i == 0 {
+			prefix = bulletMark
+		}
+		wrapped[i] = prefix + wrapped[i]
+	}
+	return wrapped
 }
 
 // fieldHint says how to edit the field; the restore dialog edits it from the start.

@@ -16,24 +16,43 @@ settings:
     references:
       - https://github.com/usnistgov/macos_security/blob/tahoe/rules/system_settings/system_settings_wake_network_access_disable.yaml
 
-  - id: sleep-network-activity-disable
-    title: No network activity while asleep
+  - id: power-nap-disable
+    title: Turn off Power Nap
     description: >-
-      Turns off Power Nap, TCP keepalive and staying awake for remote sessions, so
-      your Mac stays off the network while asleep. Warning: Find My Mac can no
-      longer locate a sleeping Mac, and mail, iCloud and backups no longer update
-      during sleep.
+      Your Mac no longer wakes up briefly while asleep to check mail and update
+      iCloud and backups. TCP keepalive stays on, so Find My Mac can still locate
+      a sleeping Mac.
     domain: privacy
     tier: expert
     security_impact: neutral
     requires_admin: true
     check:
-      command: pmset -g custom | awk '/^ *(tcpkeepalive|powernap|ttyskeepawake) / { sum += $2 } END { print sum + 0 }'
+      command: pmset -g custom | awk '/^ *powernap / { sum += $2 } END { print sum + 0 }'
       match: { type: equals, value: "0" }
-    apply: pmset -a tcpkeepalive 0 powernap 0 ttyskeepawake 0
-    revert: pmset -a tcpkeepalive 1 powernap 1 ttyskeepawake 1
+    apply: pmset -a powernap 0
+    revert: pmset -a powernap 1
     references:
       - https://github.com/usnistgov/macos_security/blob/tahoe/rules/os/os_power_nap_disable.yaml
+      - https://ss64.com/mac/pmset.html
+
+  - id: sleep-network-off
+    title: Stay off the network while asleep
+    description: >-
+      Turns off TCP keepalive and staying awake for remote sessions, so your Mac
+      keeps no network connections while asleep.
+    warning: >-
+      Lowers security: Find My Mac can no longer locate, lock or erase a sleeping
+      Mac (pmset warns about this too).
+    domain: privacy
+    tier: expert
+    security_impact: lowers
+    requires_admin: true
+    check:
+      command: pmset -g custom | awk '/^ *(tcpkeepalive|ttyskeepawake) / { sum += $2 } END { print sum + 0 }'
+      match: { type: equals, value: "0" }
+    apply: pmset -a tcpkeepalive 0 ttyskeepawake 0
+    revert: pmset -a tcpkeepalive 1 ttyskeepawake 1
+    references:
       - https://ss64.com/mac/pmset.html
 
   - id: umask-private-files

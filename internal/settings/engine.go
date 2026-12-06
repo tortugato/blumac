@@ -16,7 +16,7 @@ const changeTimeout = 2 * time.Minute
 // Errors that explain why a setting cannot be changed.
 var (
 	ErrCheckOnly    = errors.New("check-only settings are never changed")
-	ErrUnsupported  = errors.New("not available on this macOS version")
+	ErrUnsupported  = errors.New("not available on this Mac")
 	ErrNeedsAdmin   = errors.New("needs admin rights: authenticate first")
 	ErrStillApplied = errors.New("revert ran, but the check still passes")
 )

@@ -211,6 +211,9 @@ func (s settingsScreen) row(index, width int) string {
 	if hint := stateHint(status); hint != "" {
 		hints = dotSeparator + hint
 	}
+	if setting.LowersSecurity() {
+		hints = " " + warningMark + hints
+	}
 	room := width - lipgloss.Width(cursor+checkbox+hints) - 2 // icon and space
 	title := ellipsis(setting.DisplayTitle(status.State), room)
 	if index == s.cursor {
@@ -243,7 +246,7 @@ func (s settingsScreen) checkbox(index int) string {
 func stateHint(status settings.Status) string {
 	switch status.State {
 	case settings.Unsupported:
-		return "not available on this macOS"
+		return "not available on this Mac"
 	case settings.NeedsAdmin:
 		return "needs admin to check"
 	}
@@ -259,13 +262,13 @@ func ellipsis(text string, width int) string {
 	return string(runes[:max(min(width-1, len(runes)), 0)]) + "…"
 }
 
-// stateIcon: ✓ applied, ✗ recommended or check-only not met, ○ expert or optional setting not applied.
+// stateIcon: ✓ applied, ✗ required setting not met, ○ expert, tweak or optional setting not applied.
 func stateIcon(setting settings.Setting, state settings.State) string {
 	switch state {
 	case settings.Applied:
 		return appliedStyle.Render("✓")
 	case settings.NotApplied:
-		if setting.Tier == settings.TierExpert || setting.Optional {
+		if !setting.Required() {
 			return "○"
 		}
 		return notAppliedStyle.Render("✗")

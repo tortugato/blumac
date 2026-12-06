@@ -26,12 +26,17 @@ var tierLabels = map[string]string{
 	settings.TierRecommended: "Recommended",
 	settings.TierExpert:      "Expert",
 	settings.TierCheckOnly:   "Check only",
+	settings.TierTweak:       "Tweak",
 }
 
 var impactLabels = map[string]string{
-	"raises":  "raises security",
-	"neutral": "security neutral",
+	settings.ImpactRaises:  "raises security",
+	settings.ImpactNeutral: "security neutral",
+	settings.ImpactLowers:  noticeStyle.Render("lowers security"),
 }
+
+// warningMark flags a setting that lowers security; a plain ⚠ (not the emoji) is one column wide everywhere.
+var warningMark = noticeStyle.Render("⚠")
 
 // detailLines renders the setting under the cursor: title and description,
 // status and facts in a label column, the commands in cards, then the sources.
@@ -39,11 +44,15 @@ func (s settingsScreen) detailLines() []string {
 	setting, status := s.settings[s.cursor], s.statuses[s.cursor]
 	width := s.contentWidth()
 	lines := append([]string{cursorStyle.Render(setting.DisplayTitle(status.State))}, wrapText(setting.Description, min(width, maxProseWidth))...)
+	lines = append(lines, warningLines(setting.Warning, min(width, maxProseWidth))...)
 	lines = append(lines, "")
 	lines = append(lines, labelled("Status", []string{s.statusText()})...)
 	lines = append(lines, labelled("About", []string{strings.Join(facts(setting), mutedStyle.Render(" · "))})...)
 	lines = append(lines, "")
 	lines = append(lines, s.checkCard(setting, status)...)
+	if setting.Check.Available != "" {
+		lines = append(lines, s.card(cardHeading("Available", "only on Macs where this succeeds"), commandLines(setting.Check.Available, width-cardChrome))...)
+	}
 	for _, change := range []struct{ name, script string }{{"Apply", setting.Apply}, {"Revert", setting.Revert}} {
 		if change.script != "" {
 			lines = append(lines, s.card(cardHeading(change.name, sudoNote(setting)), commandLines(change.script, width-cardChrome))...)
@@ -67,7 +76,7 @@ func (s settingsScreen) statusText() string {
 		settings.Checking:    "checking…",
 		settings.Applied:     "Applied",
 		settings.NotApplied:  "Not applied",
-		settings.Unsupported: "Not available on this macOS",
+		settings.Unsupported: "Not available on this Mac",
 		settings.NeedsAdmin:  "Needs admin to check",
 	}
 	text := stateIcon(setting, status.State) + " " + labels[status.State]
@@ -75,7 +84,7 @@ func (s settingsScreen) statusText() string {
 	case settings.Applied:
 		text = appliedStyle.Render(text)
 	case settings.NotApplied:
-		if setting.Tier != settings.TierExpert && !setting.Optional {
+		if setting.Required() {
 			text = notAppliedStyle.Render(text)
 		}
 	}
@@ -83,6 +92,19 @@ func (s settingsScreen) statusText() string {
 		text += "   " + cursorStyle.Render("[x] selected")
 	}
 	return text
+}
+
+// warningLines shows the warning in yellow below the description, its lines aligned after the ⚠.
+func warningLines(warning string, width int) []string {
+	wrapped := wrapText(warning, width-2)
+	for i, line := range wrapped {
+		prefix := "  "
+		if i == 0 {
+			prefix = noticeStyle.Render("⚠") + " "
+		}
+		wrapped[i] = prefix + noticeStyle.Render(line)
+	}
+	return wrapped
 }
 
 // facts lists tier, group, domain, security impact, admin rights and the supported macOS versions.

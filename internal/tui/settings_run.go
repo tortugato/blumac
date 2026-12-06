@@ -169,8 +169,11 @@ func (s settingsScreen) needsAdmin(queue []int) bool {
 }
 
 // bullet is one entry of a list in a dialog.
+// bulletMark starts a list item in a dialog; wrapped lines line up under its text.
+var bulletMark = "  " + cursorStyle.Render("•") + " "
+
 func bullet(text string) string {
-	return "  " + cursorStyle.Render("•") + " " + text
+	return bulletMark + text
 }
 
 func bullets(texts []string) []string {
@@ -227,7 +230,7 @@ func (s settingsScreen) beginRun(kind change, queue []int, backup string) (setti
 		return s.afterSudo()
 	}
 	ctx := s.session
-	return s, func() tea.Msg { return sudoCheckedMsg{active: privilege.Active(ctx)} }
+	return s, s.owned(func() tea.Msg { return sudoCheckedMsg{active: privilege.Active(ctx)} })
 }
 
 // handleRunMsg moves a run on when one of its steps is done.
@@ -237,7 +240,8 @@ func (s settingsScreen) handleRunMsg(msg tea.Msg) (settingsScreen, tea.Cmd) {
 		if msg.active {
 			return s.afterSudo()
 		}
-		return s, tea.ExecProcess(privilege.Authenticate(), func(err error) tea.Msg { return sudoDoneMsg{err: err} })
+		done := func(err error) tea.Msg { return ownedMsg{owner: s.tab.title, msg: sudoDoneMsg{err: err}} }
+		return s, tea.ExecProcess(privilege.Authenticate(), done)
 	case sudoDoneMsg:
 		if msg.err != nil {
 			return s.abortRun("No admin rights: nothing was changed.")
@@ -278,13 +282,13 @@ func (s settingsScreen) saveBackup() tea.Cmd {
 	for n, i := range s.run.queue {
 		targets[n] = s.settings[i]
 	}
-	return func() tea.Msg {
+	return s.owned(func() tea.Msg {
 		file, err := expandHome(path)
 		if err == nil {
 			err = engine.Backup(ctx, targets).ExportFile(file)
 		}
 		return backupDoneMsg{err: err}
-	}
+	})
 }
 
 // nextChange changes the next setting, or reports the outcome when all are done.
@@ -294,14 +298,14 @@ func (s settingsScreen) nextChange() (settingsScreen, tea.Cmd) {
 	}
 	index := s.run.queue[s.run.next]
 	engine, ctx, setting, kind := s.engine, s.session, s.settings[index], s.run.change
-	return s, func() tea.Msg {
+	return s, s.owned(func() tea.Msg {
 		change := engine.Apply
 		if kind == revertChange {
 			change = engine.Revert
 		}
 		result, err := change(ctx, setting)
 		return changeDoneMsg{index: index, result: result, err: err}
-	}
+	})
 }
 
 func (s settingsScreen) abortRun(reason string) (settingsScreen, tea.Cmd) {

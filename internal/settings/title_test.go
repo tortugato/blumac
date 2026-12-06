@@ -26,6 +26,24 @@ func TestDisplayTitle(t *testing.T) {
 	}
 }
 
+func TestRequired(t *testing.T) {
+	tests := []struct {
+		setting Setting
+		want    bool
+	}{
+		{Setting{Tier: TierRecommended}, true},
+		{Setting{Tier: TierCheckOnly}, true},
+		{Setting{Tier: TierCheckOnly, Optional: true}, false},
+		{Setting{Tier: TierExpert}, false},
+		{Setting{Tier: TierTweak}, false},
+	}
+	for _, test := range tests {
+		if got := test.setting.Required(); got != test.want {
+			t.Errorf("Required(tier %s, optional %v) = %v, want %v", test.setting.Tier, test.setting.Optional, got, test.want)
+		}
+	}
+}
+
 func TestValidateTitleNotMet(t *testing.T) {
 	tests := []struct {
 		name    string
@@ -66,5 +84,29 @@ func validCheck() Setting {
 		SecurityImpact: "raises",
 		Check:          Check{Command: "fdesetup status", Match: Match{Type: MatchContains, Value: "On"}},
 		References:     []string{"https://support.apple.com/guide/mac-help/mh11785/mac"},
+	}
+}
+
+func TestValidateLowers(t *testing.T) {
+	tests := []struct {
+		name    string
+		change  func(*Setting)
+		problem string // "" means valid
+	}{
+		{"expert with a warning", func(s *Setting) { s.Tier, s.Warning = TierExpert, "Find My Mac stops working." }, ""},
+		{"expert without a warning", func(s *Setting) { s.Tier = TierExpert }, "warning"},
+		{"recommended", func(s *Setting) { s.Tier, s.Warning = TierRecommended, "Find My Mac stops working." }, "only allowed for expert"},
+	}
+	for _, test := range tests {
+		setting := validCheck()
+		setting.SecurityImpact, setting.Apply, setting.Revert, setting.TitleNotMet = ImpactLowers, "apply", "revert", ""
+		test.change(&setting)
+		err := Validate([]Setting{setting})
+		switch {
+		case test.problem == "" && err != nil:
+			t.Errorf("%s: unexpected error %v", test.name, err)
+		case test.problem != "" && (err == nil || !strings.Contains(err.Error(), test.problem)):
+			t.Errorf("%s: error %v, want one about %q", test.name, err, test.problem)
+		}
 	}
 }

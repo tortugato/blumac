@@ -43,7 +43,12 @@ func Run(options Options) error {
 		Undo:    undo.NewJournal(),
 		DryRun:  options.DryRun,
 	}
-	tabs := []screen{newSettingsScreen(session, settingsCatalog, engine), newAppsScreen()}
+	keepingAlive := new(bool) // one sudo keep-alive for all tabs
+	tabs := []screen{
+		newSettingsScreen(session, securityTab, settingsCatalog, engine, keepingAlive),
+		newSettingsScreen(session, tweaksTab, settingsCatalog, engine, keepingAlive),
+		newAppsScreen(),
+	}
 	_, err = tea.NewProgram(newApp(options, tabs)).Run()
 	return err
 }
@@ -92,8 +97,7 @@ func (a app) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.MouseClickMsg:
 		click := msg.Mouse()
 		if tab := a.tabAt(click.X, click.Y); click.Button == tea.MouseLeft && tab >= 0 {
-			a.active = tab
-			return a, nil
+			return a.switchTo(tab), nil
 		}
 		return a.updateTab(a.active, toContent(click))
 	}
@@ -157,6 +161,14 @@ func (a app) busy() bool {
 	return false
 }
 
+// switchTo shows another tab, unless changes are running: they stay in view until they are done.
+func (a app) switchTo(tab int) app {
+	if !a.busy() {
+		a.active = tab
+	}
+	return a
+}
+
 // handleGlobalKey handles keys that work in every tab.
 func (a app) handleGlobalKey(key string) (app, tea.Cmd, bool) {
 	switch key {
@@ -168,16 +180,13 @@ func (a app) handleGlobalKey(key string) (app, tea.Cmd, bool) {
 		}
 		return a, tea.Quit, true
 	case "tab":
-		a.active = (a.active + 1) % len(a.tabs)
-		return a, nil, true
+		return a.switchTo((a.active + 1) % len(a.tabs)), nil, true
 	case "shift+tab":
-		a.active = (a.active - 1 + len(a.tabs)) % len(a.tabs)
-		return a, nil, true
+		return a.switchTo((a.active - 1 + len(a.tabs)) % len(a.tabs)), nil, true
 	}
 	// Number keys jump to a tab: 1 = first tab.
 	if number, err := strconv.Atoi(key); err == nil && number >= 1 && number <= len(a.tabs) {
-		a.active = number - 1
-		return a, nil, true
+		return a.switchTo(number - 1), nil, true
 	}
 	return a, nil, false
 }

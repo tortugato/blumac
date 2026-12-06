@@ -112,12 +112,13 @@ settings:
   - id: location-services-disable
     title: Turn off Location Services
     description: >-
-      No app or system service can determine your location. Warning: Find My Mac
-      can then no longer locate a lost or stolen Mac, and the time zone no longer
-      updates automatically.
+      No app or system service can determine your location, and the time zone no
+      longer updates automatically.
+    warning: >-
+      Lowers security: Find My Mac can no longer locate a lost or stolen Mac.
     domain: privacy
     tier: expert
-    security_impact: neutral
+    security_impact: lowers
     requires_admin: true
     check:
       # locationd keeps this setting in its own preferences, readable only by root.

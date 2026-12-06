@@ -2,6 +2,7 @@ package tui
 
 import (
 	"maps"
+	"slices"
 
 	"github.com/tortugato/blumac/internal/settings"
 )
@@ -13,11 +14,12 @@ const (
 	presetRecommended preset = iota // recommended settings that are not applied
 	presetExpert                    // recommended and expert settings that are not applied
 	presetNone                      // nothing
+	presetAll                       // every setting of the tab that is not applied
 	presetCustom                    // chosen by the user
 )
 
 func (p preset) String() string {
-	return [...]string{"Recommended", "Expert", "None", "Custom"}[p]
+	return [...]string{"Recommended", "Expert", "None", "All", "Custom"}[p]
 }
 
 // selection is the set of settings to apply or revert. For the presets it follows
@@ -27,7 +29,7 @@ type selection struct {
 	custom map[string]bool // setting IDs, used by presetCustom
 }
 
-// selectable reports whether a setting can be selected: it can change and exists on this macOS.
+// selectable reports whether a setting can be selected: it can change and is available on this Mac.
 func selectable(setting settings.Setting, status settings.Status) bool {
 	return setting.Tier != settings.TierCheckOnly && status.State != settings.Unsupported
 }
@@ -41,24 +43,22 @@ func (sel selection) has(setting settings.Setting, status settings.Status) bool 
 	switch sel.preset {
 	case presetRecommended:
 		return notApplied && setting.Tier == settings.TierRecommended
-	case presetExpert:
-		return notApplied && (setting.Tier == settings.TierRecommended || setting.Tier == settings.TierExpert)
+	case presetExpert: // never a setting that lowers security: those are picked by hand
+		return notApplied && (setting.Tier == settings.TierRecommended || setting.Tier == settings.TierExpert) &&
+			!setting.LowersSecurity()
+	case presetAll:
+		return notApplied
 	case presetCustom:
 		return sel.custom[setting.ID]
 	}
 	return false
 }
 
-// next switches to the next preset: Recommended → Expert → None → Recommended.
-// Custom goes back to Recommended.
-func (sel selection) next() selection {
-	switch sel.preset {
-	case presetRecommended:
-		return selection{preset: presetExpert}
-	case presetExpert:
-		return selection{preset: presetNone}
-	}
-	return selection{preset: presetRecommended}
+// next switches to the preset after the current one in presets, e.g.
+// Recommended → Expert → None → Recommended. Custom goes back to the first.
+func (sel selection) next(presets []preset) selection {
+	current := slices.Index(presets, sel.preset) // -1 for Custom
+	return selection{preset: presets[(current+1)%len(presets)]}
 }
 
 // toggle selects or unselects one setting; the selection becomes custom.

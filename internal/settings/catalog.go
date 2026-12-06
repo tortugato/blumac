@@ -7,11 +7,13 @@ import (
 	"github.com/tortugato/blumac/catalog"
 )
 
-// Tier values: which preset includes a setting.
+// Tier values: which preset includes a setting. Tweaks (looks and comfort) have
+// their own tab and no security preset ever selects them.
 const (
 	TierRecommended = "recommended"
 	TierExpert      = "expert"
 	TierCheckOnly   = "check-only"
+	TierTweak       = "tweak"
 )
 
 // Setting is one catalog entry (schema: docs/SPEC.md §5).
@@ -24,7 +26,8 @@ type Setting struct {
 	Tier           string        `yaml:"tier"`
 	Optional       bool          `yaml:"optional"` // check-only: a failed check is shown as optional, not as a problem
 	SecurityImpact string        `yaml:"security_impact"`
-	Group          string        `yaml:"-"` // set from the file's group
+	Warning        string        `yaml:"warning"` // what breaks or what you give up; required when security_impact is lowers
+	Group          string        `yaml:"-"`       // set from the file's group
 	RequiresAdmin  bool          `yaml:"requires_admin"`
 	MacOS          *VersionRange `yaml:"macos"`
 	Check          Check         `yaml:"check"`
@@ -42,11 +45,30 @@ func (s Setting) DisplayTitle(state State) string {
 	return s.Title
 }
 
+// LowersSecurity reports whether the setting trades some security for privacy.
+// Only expert settings may, with a warning, and no preset ever selects them.
+func (s Setting) LowersSecurity() bool {
+	return s.SecurityImpact == ImpactLowers
+}
+
+// Required reports whether a setting that is not applied counts as a problem:
+// recommended settings and checks that are not optional.
+func (s Setting) Required() bool {
+	return (s.Tier == TierRecommended || s.Tier == TierCheckOnly) && !s.Optional
+}
+
 // VersionRange limits a setting to certain macOS versions.
 type VersionRange struct {
 	Min string `yaml:"min"`
 	Max string `yaml:"max"`
 }
+
+// Security impact values.
+const (
+	ImpactRaises  = "raises"
+	ImpactNeutral = "neutral"
+	ImpactLowers  = "lowers"
+)
 
 // Match types: how the check output is compared with Match.Value.
 const (
@@ -62,6 +84,9 @@ type Check struct {
 	Command       string `yaml:"command"`
 	RequiresAdmin bool   `yaml:"requires_admin"`
 	Match         Match  `yaml:"match"`
+	// Available optionally tells whether this Mac can have the setting at all, e.g.
+	// Touch ID hardware; it exits 0 if so. Otherwise the setting is not available.
+	Available string `yaml:"available"`
 }
 
 // Match compares the check output with the expected value.
