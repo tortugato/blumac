@@ -14,7 +14,9 @@ A setting is accepted only if it:
 1. **does not lower security** (security > privacy > convenience),
 2. has a reliable `check`, an `apply`, and a `revert` (unless it's check-only),
 3. is tested on a supported macOS version (state which one in the PR),
-4. links a credible source (Apple docs, drduh guide, CIS benchmark, vendor docs).
+4. links a credible source (Apple docs, drduh guide, NIST mSCP, CIS benchmark, vendor docs).
+
+Settings live in `catalog/settings/`, one file per group. Add a new entry to the file of its group; schema and conventions are in [SPEC §5](docs/SPEC.md#5-settings-catalog).
 
 ## Rules for apps
 - Must be available through Homebrew (`cask` or `formula`).

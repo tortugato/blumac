@@ -21,8 +21,9 @@ type Setting struct {
 	Description    string        `yaml:"description"`
 	Domain         string        `yaml:"domain"`
 	Tier           string        `yaml:"tier"`
+	Optional       bool          `yaml:"optional"` // check-only: a failed check is shown as optional, not as a problem
 	SecurityImpact string        `yaml:"security_impact"`
-	Group          string        `yaml:"group"`
+	Group          string        `yaml:"-"` // set from the file's group
 	RequiresAdmin  bool          `yaml:"requires_admin"`
 	MacOS          *VersionRange `yaml:"macos"`
 	Check          Check         `yaml:"check"`
@@ -37,10 +38,20 @@ type VersionRange struct {
 	Max string `yaml:"max"`
 }
 
-// Check reads the current state of a setting.
+// Match types: how the check output is compared with Match.Value.
+const (
+	MatchEquals      = "equals"
+	MatchContains    = "contains"
+	MatchNotContains = "not_contains"
+	MatchRegex       = "regex"
+)
+
+// Check reads the current state of a setting. It runs as the user unless
+// RequiresAdmin is set (only for state a normal user cannot read).
 type Check struct {
-	Command string `yaml:"command"`
-	Match   Match  `yaml:"match"`
+	Command       string `yaml:"command"`
+	RequiresAdmin bool   `yaml:"requires_admin"`
+	Match         Match  `yaml:"match"`
 }
 
 // Match compares the check output with the expected value.
@@ -49,11 +60,24 @@ type Match struct {
 	Value string `yaml:"value"`
 }
 
-// Load parses and validates a settings catalog.
-func Load(data []byte) ([]Setting, error) {
+// groupFile is one catalog file: a group and its settings.
+type groupFile struct {
+	Group    string    `yaml:"group"`
+	Settings []Setting `yaml:"settings"`
+}
+
+// Load parses and validates the settings catalog files, in file order.
+func Load(files []catalog.File) ([]Setting, error) {
 	var settings []Setting
-	if err := catalog.Decode(data, &settings); err != nil {
-		return nil, fmt.Errorf("parse settings catalog: %w", err)
+	for _, file := range files {
+		var group groupFile
+		if err := catalog.Decode(file.Data, &group); err != nil {
+			return nil, fmt.Errorf("parse %s: %w", file.Name, err)
+		}
+		for _, setting := range group.Settings {
+			setting.Group = group.Group
+			settings = append(settings, setting)
+		}
 	}
 	if err := Validate(settings); err != nil {
 		return nil, fmt.Errorf("invalid settings catalog:\n%w", err)

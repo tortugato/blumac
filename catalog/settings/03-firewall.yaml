@@ -1,0 +1,92 @@
+# Settings catalog: Firewall. Schema and conventions: docs/SPEC.md §5.
+group: Firewall
+settings:
+  - id: firewall-enable
+    title: Turn on the firewall
+    description: The built-in firewall controls incoming connections to apps.
+    domain: security
+    tier: recommended
+    security_impact: raises
+    requires_admin: true
+    check:
+      # State 1 = on, 2 = on and blocking all incoming connections.
+      command: /usr/libexec/ApplicationFirewall/socketfilterfw --getglobalstate
+      match: { type: regex, value: "State = [12]" }
+    apply: |
+      /usr/libexec/ApplicationFirewall/socketfilterfw --setglobalstate on
+      pkill -HUP socketfilterfw || true
+    revert: |
+      /usr/libexec/ApplicationFirewall/socketfilterfw --setglobalstate off
+      pkill -HUP socketfilterfw || true
+    references:
+      - https://github.com/drduh/macOS-Security-and-Privacy-Guide#application-layer-firewall
+      - https://github.com/usnistgov/macos_security/blob/tahoe/rules/system_settings/system_settings_firewall_enable.yaml
+
+  - id: firewall-stealth-mode
+    title: Turn on firewall stealth mode
+    description: >-
+      Your Mac does not answer connection attempts to closed ports or pings, which
+      makes it harder to find on a network. Works only while the firewall is on.
+    domain: security
+    tier: recommended
+    security_impact: raises
+    requires_admin: true
+    check:
+      command: /usr/libexec/ApplicationFirewall/socketfilterfw --getstealthmode
+      match: { type: contains, value: stealth mode is on }
+    apply: |
+      /usr/libexec/ApplicationFirewall/socketfilterfw --setstealthmode on
+      pkill -HUP socketfilterfw || true
+    revert: |
+      /usr/libexec/ApplicationFirewall/socketfilterfw --setstealthmode off
+      pkill -HUP socketfilterfw || true
+    references:
+      - https://github.com/drduh/macOS-Security-and-Privacy-Guide#stealth-mode
+      - https://support.apple.com/guide/mac-help/use-stealth-mode-to-keep-your-mac-more-secure-mh17133/mac
+
+  - id: firewall-signed-apps-ask
+    title: Ask before signed apps accept connections
+    description: >-
+      By default, the firewall lets every signed app accept incoming connections.
+      With this setting macOS asks first. Warning: AirDrop then stops working until
+      you allow sharingd and rapportd (see the drduh guide).
+    domain: security
+    tier: expert
+    security_impact: raises
+    requires_admin: true
+    check:
+      command: /usr/libexec/ApplicationFirewall/socketfilterfw --getallowsigned
+      match: { type: not_contains, value: ENABLED }
+    apply: |
+      /usr/libexec/ApplicationFirewall/socketfilterfw --setallowsigned off
+      /usr/libexec/ApplicationFirewall/socketfilterfw --setallowsignedapp off
+      pkill -HUP socketfilterfw || true
+    revert: |
+      /usr/libexec/ApplicationFirewall/socketfilterfw --setallowsigned on
+      /usr/libexec/ApplicationFirewall/socketfilterfw --setallowsignedapp on
+      pkill -HUP socketfilterfw || true
+    references:
+      - https://github.com/drduh/macOS-Security-and-Privacy-Guide#signed-apps
+      - https://github.com/drduh/macOS-Security-and-Privacy-Guide#airdrop
+
+  - id: firewall-block-all
+    title: Block all incoming connections
+    description: >-
+      The firewall blocks every incoming connection except basic network services.
+      Warning: sharing services, AirPlay to this Mac and some apps stop working.
+    domain: security
+    tier: expert
+    security_impact: raises
+    requires_admin: true
+    check:
+      command: /usr/libexec/ApplicationFirewall/socketfilterfw --getblockall
+      match: { type: regex, value: "(?i)\\benabled" }
+    apply: |
+      /usr/libexec/ApplicationFirewall/socketfilterfw --setblockall on
+      pkill -HUP socketfilterfw || true
+    revert: |
+      /usr/libexec/ApplicationFirewall/socketfilterfw --setblockall off
+      pkill -HUP socketfilterfw || true
+    references:
+      - https://github.com/drduh/macOS-Security-and-Privacy-Guide#get-state
+      - https://github.com/usnistgov/macos_security/blob/tahoe/rules/os/os_firewall_default_deny_require.yaml

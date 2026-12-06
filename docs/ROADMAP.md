@@ -13,8 +13,9 @@ Until v1.0, work is committed directly to `develop` in larger commits that each 
 - Release workflow: every merge into `main` releases automatically (version from Conventional Commits, GoReleaser, universal binary, checksums, build provenance)
 
 ## Phase 2 – Settings engine
-- Port and review the seed catalog into `catalog/settings.yaml` (new schema, see SPEC §5)
+- Port and review the seed catalog into `catalog/settings/`, one file per group (new schema, see SPEC §5)
 - Status checks and matchers, apply, revert, undo store, dry run
+- Settings tab: read-only grouped list with live status (preview of Phase 3)
 - Privilege helper: one sudo prompt, kept alive for the session
 
 ## Phase 3 – Settings screen
@@ -23,7 +24,7 @@ Until v1.0, work is committed directly to `develop` in larger commits that each 
 
 ## Phase 4 – Apps
 - `catalog/apps.yaml` with about 50 curated apps
-- Homebrew detection and bootstrap, install status, installing several apps at once with progress
+- Homebrew detection and bootstrap (with `brew analytics off`), install status, installing several apps at once with progress
 
 ## Phase 5 – Distribution → v1.0.0
 - `install.sh`, README install section, demo GIF

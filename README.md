@@ -1,5 +1,12 @@
 # blumac
 
+[![Release](https://img.shields.io/github/v/tag/tortugato/blumac?sort=semver&label=release&color=blue)](https://github.com/tortugato/blumac/releases)
+[![CI](https://github.com/tortugato/blumac/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/tortugato/blumac/actions/workflows/ci.yml)
+[![Go](https://img.shields.io/github/go-mod/go-version/tortugato/blumac/develop?logo=go&color=00ADD8)](go.mod)
+[![Platform](https://img.shields.io/badge/platform-macOS-black?logo=apple)](docs/SPEC.md)
+[![License: MIT](https://img.shields.io/github/license/tortugato/blumac?color=green)](LICENSE)
+[![Conventional Commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-fe5196?logo=conventionalcommits&logoColor=white)](https://www.conventionalcommits.org)
+
 **Blue team for your Mac.** Harden macOS and set up a fresh machine from one terminal UI.
 
 > 🚧 **Early development.** Nothing to install yet. See the [roadmap](docs/ROADMAP.md).

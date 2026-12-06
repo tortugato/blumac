@@ -1,0 +1,76 @@
+# Settings catalog: System Hardening. Schema and conventions: docs/SPEC.md §5.
+group: System Hardening
+settings:
+  - id: wake-network-access-disable
+    title: Do not wake for network access
+    description: Your Mac no longer wakes from sleep when another device contacts it over the network.
+    domain: security
+    tier: recommended
+    security_impact: raises
+    requires_admin: true
+    check:
+      command: pmset -g custom | awk '/womp/ { sum += $2 } END { print sum + 0 }'
+      match: { type: equals, value: "0" }
+    apply: pmset -a womp 0
+    revert: pmset -a womp 1
+    references:
+      - https://github.com/usnistgov/macos_security/blob/tahoe/rules/system_settings/system_settings_wake_network_access_disable.yaml
+
+  - id: sleep-network-activity-disable
+    title: No network activity while asleep
+    description: >-
+      Turns off Power Nap, TCP keepalive and staying awake for remote sessions, so
+      your Mac stays off the network while asleep. Warning: Find My Mac can no
+      longer locate a sleeping Mac, and mail, iCloud and backups no longer update
+      during sleep.
+    domain: privacy
+    tier: expert
+    security_impact: neutral
+    requires_admin: true
+    check:
+      command: pmset -g custom | awk '/^ *(tcpkeepalive|powernap|ttyskeepawake) / { sum += $2 } END { print sum + 0 }'
+      match: { type: equals, value: "0" }
+    apply: pmset -a tcpkeepalive 0 powernap 0 ttyskeepawake 0
+    revert: pmset -a tcpkeepalive 1 powernap 1 ttyskeepawake 1
+    references:
+      - https://github.com/usnistgov/macos_security/blob/tahoe/rules/os/os_power_nap_disable.yaml
+      - https://ss64.com/mac/pmset.html
+
+  - id: umask-private-files
+    title: New files are private by default (umask 077)
+    description: >-
+      Files and folders you create are readable only by you instead of by every
+      user on this Mac. Takes effect after a restart. Some installers and shared
+      folders may expect the default.
+    domain: security
+    tier: expert
+    security_impact: raises
+    requires_admin: true
+    check:
+      # 63 is 077 in decimal; a missing key means the default umask 022.
+      command: defaults read /private/var/db/com.apple.xpc.launchd/config/user.plist Umask 2>/dev/null || echo 18
+      match: { type: equals, value: "63" }
+    apply: launchctl config user umask 077
+    revert: /usr/libexec/PlistBuddy -c 'Delete :Umask' /private/var/db/com.apple.xpc.launchd/config/user.plist
+    references:
+      - https://github.com/drduh/macOS-Security-and-Privacy-Guide#custom-umask
+      - https://support.apple.com/101914
+
+  - id: terminal-secure-keyboard-entry
+    title: Turn on Secure Keyboard Entry in Terminal
+    description: >-
+      Other apps cannot read what you type in Terminal. Takes effect when Terminal
+      restarts. Tools that type for you, such as TextExpander or YubiKey OTP, do not
+      work in Terminal while it is on.
+    domain: security
+    tier: recommended
+    security_impact: raises
+    check:
+      command: defaults read com.apple.Terminal SecureKeyboardEntry
+      match: { type: equals, value: "1" }
+    apply: defaults write com.apple.Terminal SecureKeyboardEntry -bool true
+    revert: defaults delete com.apple.Terminal SecureKeyboardEntry
+    references:
+      - https://github.com/drduh/macOS-Security-and-Privacy-Guide#keyboard-entry
+      - https://support.apple.com/guide/terminal/use-secure-keyboard-entry-trml109
+      - https://github.com/usnistgov/macos_security/blob/tahoe/rules/os/os_terminal_secure_keyboard_enable.yaml

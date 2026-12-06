@@ -1,0 +1,108 @@
+# Settings catalog: System Protection. Schema and conventions: docs/SPEC.md §5.
+group: System Protection
+settings:
+  - id: filevault-enabled
+    title: FileVault is on
+    description: >-
+      FileVault requires your password to unlock the startup disk after a restart.
+      Turn it on in System Settings › Privacy & Security › FileVault and keep the
+      recovery key in a safe place.
+    domain: security
+    tier: check-only
+    security_impact: raises
+    check:
+      command: fdesetup isactive
+      match: { type: equals, value: "true" }
+    references:
+      - https://github.com/drduh/macOS-Security-and-Privacy-Guide#filevault
+      - https://support.apple.com/guide/mac-help/protect-data-on-your-mac-with-filevault-mh11785/mac
+
+  - id: gatekeeper-enabled
+    title: Gatekeeper is on
+    description: >-
+      Gatekeeper checks that apps are notarized before they open. blumac never
+      turns it off. If it is off, turn it back on with: sudo spctl --global-enable
+    domain: security
+    tier: check-only
+    security_impact: raises
+    check:
+      command: spctl --status
+      match: { type: equals, value: assessments enabled }
+    references:
+      - https://github.com/drduh/macOS-Security-and-Privacy-Guide#gatekeeper
+      - https://support.apple.com/guide/security/gatekeeper-and-runtime-protection-sec5599b66df/web
+
+  - id: sip-enabled
+    title: System Integrity Protection is on
+    description: >-
+      SIP protects system files and processes, even from root. It can only be
+      turned back on from Recovery: start up in Recovery, open Terminal, run
+      csrutil enable and restart.
+    domain: security
+    tier: check-only
+    security_impact: raises
+    check:
+      command: csrutil status
+      match: { type: contains, value: "status: enabled." }
+    references:
+      - https://github.com/drduh/macOS-Security-and-Privacy-Guide#system-integrity-protection
+      - https://developer.apple.com/documentation/security/disabling_and_enabling_system_integrity_protection
+
+  - id: security-updates-automatic
+    title: Security updates install automatically
+    description: >-
+      Security Responses and system data files, including the XProtect malware
+      signatures, should install automatically. Turn both on in System Settings ›
+      General › Software Update › Automatic Updates. `xprotect version` shows the
+      installed XProtect version.
+    domain: security
+    tier: check-only
+    security_impact: raises
+    check:
+      # A missing key means macOS uses its default, which is on.
+      command: |
+        for key in CriticalUpdateInstall ConfigDataInstall; do
+          defaults read /Library/Preferences/com.apple.SoftwareUpdate "$key" 2>/dev/null || echo 1
+        done
+      match:
+        type: equals
+        value: |-
+          1
+          1
+    references:
+      - https://github.com/usnistgov/macos_security/blob/tahoe/rules/system_settings/system_settings_critical_update_install_enforce.yaml
+      - https://github.com/usnistgov/macos_security/blob/tahoe/rules/os/os_config_data_install_enforce.yaml
+      - https://support.apple.com/guide/security/protecting-against-malware-sec469d47bd8
+
+  - id: lockdown-mode
+    title: Lockdown Mode is on
+    description: >-
+      Lockdown Mode turns off features that targeted attacks often exploit. It is
+      meant for people who may be personally targeted, and it limits some websites
+      and apps. Turn it on in System Settings › Privacy & Security › Lockdown Mode.
+    domain: security
+    tier: check-only
+    optional: true
+    security_impact: raises
+    check:
+      command: sysctl -n security.mac.lockdown_mode_state
+      match: { type: equals, value: "1" }
+    references:
+      - https://github.com/drduh/macOS-Security-and-Privacy-Guide#lockdown-mode
+      - https://support.apple.com/105120
+
+  - id: standard-account
+    title: Daily account is a standard user
+    description: >-
+      A standard account for daily work limits what malware can change. Keep a
+      separate admin account for system changes; macOS asks for its password when
+      needed. blumac needs admin rights for some settings.
+    domain: security
+    tier: check-only
+    optional: true
+    security_impact: raises
+    check:
+      command: id -Gn | tr ' ' '\n' | grep -qx admin && echo admin || echo standard
+      match: { type: equals, value: standard }
+    references:
+      - https://github.com/drduh/macOS-Security-and-Privacy-Guide#admin-and-user-accounts

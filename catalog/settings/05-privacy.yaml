@@ -1,0 +1,224 @@
+# Settings catalog: Privacy. Schema and conventions: docs/SPEC.md §5.
+group: Privacy
+settings:
+  - id: diagnostics-sharing-disable
+    title: Stop sharing analytics with Apple and developers
+    description: >-
+      Your Mac stops sending diagnostics and usage data to Apple and crash data to
+      app developers.
+    domain: privacy
+    tier: recommended
+    security_impact: neutral
+    requires_admin: true
+    check:
+      command: |
+        defaults read "/Library/Application Support/CrashReporter/DiagnosticMessagesHistory.plist" AutoSubmit
+        defaults read "/Library/Application Support/CrashReporter/DiagnosticMessagesHistory.plist" ThirdPartyDataSubmit
+      match:
+        type: equals
+        value: |-
+          0
+          0
+    apply: |
+      defaults write "/Library/Application Support/CrashReporter/DiagnosticMessagesHistory.plist" AutoSubmit -bool false
+      defaults write "/Library/Application Support/CrashReporter/DiagnosticMessagesHistory.plist" ThirdPartyDataSubmit -bool false
+    revert: |
+      defaults write "/Library/Application Support/CrashReporter/DiagnosticMessagesHistory.plist" AutoSubmit -bool true
+      defaults write "/Library/Application Support/CrashReporter/DiagnosticMessagesHistory.plist" ThirdPartyDataSubmit -bool true
+    references:
+      - https://github.com/drduh/macOS-Security-and-Privacy-Guide#diagnostic-data
+      - https://support.apple.com/guide/mac-help/share-analytics-information-mac-apple-mh27990
+      - https://github.com/usnistgov/macos_security/blob/tahoe/rules/system_settings/system_settings_diagnostics_reports_disable.yaml
+
+  - id: crash-reporter-dialog-off
+    title: Do not offer to send crash reports
+    description: >-
+      After an app crashes, macOS no longer opens the dialog that offers to send the
+      report to Apple.
+    domain: privacy
+    tier: recommended
+    security_impact: neutral
+    check:
+      command: defaults read com.apple.CrashReporter DialogType
+      match: { type: equals, value: none }
+    apply: defaults write com.apple.CrashReporter DialogType none
+    revert: defaults delete com.apple.CrashReporter DialogType
+    references:
+      - https://github.com/drduh/macOS-Security-and-Privacy-Guide#diagnostic-data
+
+  - id: siri-improvement-sharing-off
+    title: Stop sharing Siri, dictation and search data with Apple
+    description: >-
+      Turns off "Improve Siri & Dictation" and "Help Apple improve search", so audio
+      and search queries are not shared with Apple to improve its services.
+    domain: privacy
+    tier: recommended
+    security_impact: neutral
+    check:
+      command: |
+        defaults read com.apple.assistant.support 'Siri Data Sharing Opt-In Status'
+        defaults read com.apple.assistant.support 'Search Queries Data Sharing Status'
+      match:
+        type: equals
+        value: |-
+          2
+          2
+    apply: |
+      defaults write com.apple.assistant.support 'Siri Data Sharing Opt-In Status' -int 2
+      defaults write com.apple.assistant.support 'Search Queries Data Sharing Status' -int 2
+    revert: |
+      defaults delete com.apple.assistant.support 'Siri Data Sharing Opt-In Status'
+      defaults delete com.apple.assistant.support 'Search Queries Data Sharing Status'
+    references:
+      - https://github.com/usnistgov/macos_security/blob/tahoe/rules/system_settings/system_settings_improve_siri_dictation_disable.yaml
+      - https://github.com/usnistgov/macos_security/blob/tahoe/rules/system_settings/system_settings_improve_search_disable.yaml
+
+  - id: siri-disable
+    title: Turn off Siri
+    description: Turns off Siri and hides it from the menu bar. Your requests are no longer sent to Apple.
+    domain: privacy
+    tier: expert
+    security_impact: neutral
+    check:
+      # A missing key means Siri was never set up, so it is off.
+      command: defaults read com.apple.assistant.support 'Assistant Enabled' 2>/dev/null || echo 0
+      match: { type: equals, value: "0" }
+    apply: |
+      defaults write com.apple.assistant.support 'Assistant Enabled' -bool false
+      defaults write com.apple.Siri StatusMenuVisible -bool false
+      defaults write com.apple.Siri UserHasDeclinedEnable -bool true
+    revert: |
+      defaults write com.apple.assistant.support 'Assistant Enabled' -bool true
+      defaults delete com.apple.Siri StatusMenuVisible
+      defaults delete com.apple.Siri UserHasDeclinedEnable
+    references:
+      - https://github.com/usnistgov/macos_security/blob/tahoe/rules/system_settings/system_settings_siri_disable.yaml
+      - https://github.com/drduh/macOS-Security-and-Privacy-Guide#siri-suggestions-and-spotlight
+
+  - id: personalized-ads-disable
+    title: Turn off personalized ads from Apple
+    description: Apple no longer uses your information to personalize ads in the App Store, Apple News and Stocks.
+    domain: privacy
+    tier: recommended
+    security_impact: neutral
+    check:
+      command: defaults read com.apple.AdLib allowApplePersonalizedAdvertising
+      match: { type: equals, value: "0" }
+    apply: defaults write com.apple.AdLib allowApplePersonalizedAdvertising -bool false
+    revert: defaults delete com.apple.AdLib allowApplePersonalizedAdvertising
+    references:
+      - https://github.com/usnistgov/macos_security/blob/tahoe/rules/system_settings/system_settings_personalized_advertising_disable.yaml
+
+  - id: location-services-disable
+    title: Turn off Location Services
+    description: >-
+      No app or system service can determine your location. Warning: Find My Mac
+      can then no longer locate a lost or stolen Mac, and the time zone no longer
+      updates automatically.
+    domain: privacy
+    tier: expert
+    security_impact: neutral
+    requires_admin: true
+    check:
+      # locationd keeps this setting in its own preferences, readable only by root.
+      command: sudo -u _locationd defaults -currentHost read com.apple.locationd LocationServicesEnabled 2>/dev/null || echo 1
+      requires_admin: true
+      match: { type: equals, value: "0" }
+    apply: |
+      sudo -u _locationd defaults -currentHost write com.apple.locationd LocationServicesEnabled -bool false
+      killall locationd || true
+    revert: |
+      sudo -u _locationd defaults -currentHost write com.apple.locationd LocationServicesEnabled -bool true
+      killall locationd || true
+    references:
+      - https://github.com/usnistgov/macos_security/blob/tahoe/rules/system_settings/system_settings_location_services_disable.yaml
+
+  - id: handoff-disable
+    title: Turn off Handoff
+    description: >-
+      Your Mac stops sharing what you are working on with your other Apple devices
+      nearby, and stops receiving their activities.
+    domain: privacy
+    tier: expert
+    security_impact: neutral
+    check:
+      # Missing keys mean Handoff is on (the macOS default).
+      command: |
+        defaults -currentHost read com.apple.coreservices.useractivityd ActivityAdvertisingAllowed 2>/dev/null || echo 1
+        defaults -currentHost read com.apple.coreservices.useractivityd ActivityReceivingAllowed 2>/dev/null || echo 1
+      match:
+        type: equals
+        value: |-
+          0
+          0
+    apply: |
+      defaults -currentHost write com.apple.coreservices.useractivityd ActivityAdvertisingAllowed -bool false
+      defaults -currentHost write com.apple.coreservices.useractivityd ActivityReceivingAllowed -bool false
+    revert: |
+      defaults -currentHost delete com.apple.coreservices.useractivityd ActivityAdvertisingAllowed
+      defaults -currentHost delete com.apple.coreservices.useractivityd ActivityReceivingAllowed
+    references:
+      - https://github.com/drduh/macOS-Security-and-Privacy-Guide#network-hardening
+      - https://support.apple.com/guide/mac-help/change-airdrop-handoff-settings-mchl6a407f99
+      - https://github.com/usnistgov/macos_security/blob/tahoe/rules/os/os_handoff_disable.yaml
+
+  - id: ds-store-network-usb-off
+    title: Do not create .DS_Store files on network and USB drives
+    description: >-
+      Finder stops leaving .DS_Store files, which reveal folder and file names, on
+      network shares and USB drives that others may read.
+    domain: privacy
+    tier: recommended
+    security_impact: neutral
+    check:
+      command: |
+        defaults read com.apple.desktopservices DSDontWriteNetworkStores
+        defaults read com.apple.desktopservices DSDontWriteUSBStores
+      match:
+        type: equals
+        value: |-
+          1
+          1
+    apply: |
+      defaults write com.apple.desktopservices DSDontWriteNetworkStores -bool true
+      defaults write com.apple.desktopservices DSDontWriteUSBStores -bool true
+    revert: |
+      defaults delete com.apple.desktopservices DSDontWriteNetworkStores
+      defaults delete com.apple.desktopservices DSDontWriteUSBStores
+    references:
+      - https://support.apple.com/102064
+
+  - id: icloud-default-save-off
+    title: Save new documents on this Mac, not in iCloud
+    description: >-
+      Save dialogs default to your Mac instead of iCloud Drive, so documents are
+      not uploaded unless you choose to.
+    domain: privacy
+    tier: recommended
+    security_impact: neutral
+    check:
+      command: defaults read NSGlobalDomain NSDocumentSaveNewDocumentsToCloud
+      match: { type: equals, value: "0" }
+    apply: defaults write NSGlobalDomain NSDocumentSaveNewDocumentsToCloud -bool false
+    revert: defaults delete NSGlobalDomain NSDocumentSaveNewDocumentsToCloud
+    references:
+      - https://github.com/drduh/macOS-Security-and-Privacy-Guide#finder-options
+
+  - id: cups-job-history-off
+    title: Do not keep a history of print jobs
+    description: >-
+      The printing system no longer keeps finished print jobs, including document
+      names, in /var/spool/cups. A macOS update may reset this; blumac then shows it
+      as not applied.
+    domain: privacy
+    tier: expert
+    security_impact: neutral
+    requires_admin: true
+    check:
+      command: cupsctl | grep '^PreserveJobHistory=' || echo PreserveJobHistory=Yes
+      match: { type: equals, value: PreserveJobHistory=Off }
+    apply: cupsctl PreserveJobHistory=Off
+    revert: cupsctl PreserveJobHistory=Yes
+    references:
+      - https://github.com/sunknudsen/guides/tree/main/archive/how-to-disable-cups-printer-job-history-on-macos
+      - https://www.cups.org/doc/man-cupsctl.html

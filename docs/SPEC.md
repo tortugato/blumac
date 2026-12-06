@@ -36,7 +36,7 @@ flowchart LR
     tui --> appsPane["Apps screen"]
     settingsPane --> engine["Settings engine"]
     appsPane --> brew["Homebrew adapter"]
-    engine --> catalogSettings[("settings.yaml")]
+    engine --> catalogSettings[("catalog/settings/*.yaml")]
     brew --> catalogApps[("apps.yaml")]
     engine --> undo[("Undo store: ~/.local/state/blumac")]
     engine --> privilege["Privilege helper: one sudo prompt + keep-alive"]
@@ -50,38 +50,48 @@ internal/settings/     loading, status checks, matchers, apply/revert
 internal/apps/         Homebrew adapter (detect, install, uninstall)
 internal/privilege/    sudo session handling
 internal/undo/         snapshot persistence
-catalog/settings.yaml  settings catalog
+catalog/settings/      settings catalog, one file per group
 catalog/apps.yaml      apps catalog
 scripts/install.sh     one-line installer
 ```
 
 ## 5. Settings catalog
-Each entry:
+The catalog is split into one file per group in `catalog/settings/`. The number prefix sets the order of the groups:
 ```yaml
-- id: firewall-enable                # stable slug, never renamed
-  title: Enable Application Firewall
-  description: …
-  domain: security                   # security | privacy | preference
-  tier: recommended                  # recommended | expert | check-only
-  security_impact: raises            # raises | neutral  (lowers is rejected by CI)
-  group: Network & Remote Access
-  requires_admin: true
-  macos: { min: "14.0" }             # optional version range
-  check:  { command: "…", match: { type: equals, value: "1" } }
-  apply:  "…"
-  revert: "…"                        # required unless tier = check-only
-  references: ["https://github.com/drduh/macOS-Security-and-Privacy-Guide#firewall"]
+# catalog/settings/03-firewall.yaml
+group: Firewall
+settings:
+  - id: firewall-enable                # stable slug, never renamed
+    title: Enable Application Firewall
+    description: …
+    domain: security                   # security | privacy | preference
+    tier: recommended                  # recommended | expert | check-only
+    optional: false                    # check-only: true shows a failed check as optional (e.g. Lockdown Mode)
+    security_impact: raises            # raises | neutral  (lowers is rejected by CI)
+    requires_admin: true
+    macos: { min: "14.0" }             # optional version range
+    check:
+      command: "…"                     # runs as the user
+      requires_admin: false            # optional: true only if a normal user can't read the state
+      match: { type: equals, value: "1" }  # equals | contains | not_contains | regex
+    apply:  "…"
+    revert: "…"                        # required unless tier = check-only
+    references: ["https://github.com/drduh/macOS-Security-and-Privacy-Guide#firewall"]
 ```
+- **Commands** run with `/bin/sh -e` and a fixed `PATH` of system tools, so tools from Homebrew or GNU coreutils can't change the result. A check that exits with an error counts as *not applied*; the output is trimmed before matching.
+- **Root:** `apply` and `revert` run through `sudo` when `requires_admin` is set. Per-user preferences (`defaults write com.apple.x`) belong in entries without it, otherwise they would change root's preferences.
+- **Revert** restores the *not applied* state. blumac only applies settings whose check fails, so this is the state from before. Where macOS's default is a missing key, revert uses `defaults delete`. `revert` also gets the check output from before the change in `$BLUMAC_PREVIOUS`, e.g. to restore the previous computer name.
 - **Presets:** *Recommended* = every `tier: recommended`. *Expert* = Recommended plus `tier: expert`. *Custom* = your own selection.
 - **check-only** entries (Gatekeeper, SIP, XProtect, FileVault status, …) are reported and never changed automatically.
 - CI checks the catalog: unique IDs, required fields, a `revert` where needed, and no `security_impact: lowers`.
 
 ### Seed content
-This catalog builds on 47 settings from the author's earlier private prototype (sources: drduh guide, Apple docs). They've been reviewed against principle 1:
-- **Moves to `expert` with a warning:** *Disable Location Services globally*. It also breaks **Find My Mac**, which is a security feature.
-- **Moves to `domain: preference`:** Finder tweaks (hidden files, extensions, auto-empty trash, reopen windows).
-- **New `check-only` entries:** Gatekeeper, SIP, XProtect / background security updates, FileVault.
-- **New candidates:** firewall stealth mode, Lockdown Mode (expert, manual), a reminder to use a standard (non-admin) account.
+The catalog started from 47 settings of the author's earlier private prototype. Each was reviewed against principle 1, the [drduh guide](https://github.com/drduh/macOS-Security-and-Privacy-Guide), the [NIST macOS Security Compliance Project](https://github.com/usnistgov/macos_security) (`tahoe` rules) and [sunknudsen's archived guides](https://github.com/sunknudsen/guides/tree/main/archive), and its check was tested on macOS 27:
+- **Dropped:** disabling automatic updates (lowers security); limiting FileVault to the current user and locking typing data (not reversible); QuickLook cache (unreliable check); Spotlight indexing (little gain); NTP via pool.ntp.org (no security gain); Telnet (removed from macOS); cold boot `pmset` tweaks (Intel only; Apple silicon keeps keys in the Secure Enclave); Bluetooth setup assistant and console login (no current source); Homebrew analytics (moves to the Apps screen).
+- **check-only:** FileVault, Gatekeeper, SIP, automatic security updates (incl. XProtect data), password right after sleep, automatic login off.
+- **Expert with a warning:** Location Services and network activity while asleep (both break **Find My Mac**), Bonjour advertisements (break AirPlay and AirPrint), signed-app firewall exceptions (break AirDrop).
+- **`domain: preference`:** Finder tweaks (extensions, hidden files, auto-empty Trash, reopen windows).
+- **New:** firewall stealth mode, wake for network access, generic computer name, CUPS job history, Lockdown Mode, standard account, stored password hint (the last three check-only).
 
 ## 6. Apps catalog
 About 50 apps in roughly 10 categories: Browsers, Security & Monitoring, Passwords, VPN & Network, Messaging, Mail & Calendar, Notes & Productivity, Developer, Utilities, Media.

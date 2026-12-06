@@ -7,7 +7,11 @@ import (
 )
 
 func TestEmbeddedCatalogIsValid(t *testing.T) {
-	if _, err := Load(catalog.Settings); err != nil {
+	files, err := catalog.SettingsFiles()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Load(files); err != nil {
 		t.Fatal(err)
 	}
 }

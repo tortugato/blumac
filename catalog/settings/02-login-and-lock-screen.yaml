@@ -1,0 +1,95 @@
+# Settings catalog: Login & Lock Screen. Schema and conventions: docs/SPEC.md §5.
+group: Login & Lock Screen
+settings:
+  - id: screen-lock-immediately
+    title: Password is required right after sleep or screen saver
+    description: >-
+      Set System Settings › Lock Screen › "Require password after screen saver
+      begins or display is turned off" to Immediately. The older
+      com.apple.screensaver keys no longer control this, so blumac only checks it.
+    domain: security
+    tier: check-only
+    security_impact: raises
+    check:
+      command: sysadminctl -screenLock status 2>&1
+      match: { type: contains, value: screenLock delay is immediate }
+    references:
+      - https://github.com/drduh/macOS-Security-and-Privacy-Guide#screensaver
+      - https://github.com/usnistgov/macos_security/blob/tahoe/rules/system_settings/system_settings_screensaver_ask_for_password_delay_enforce.yaml
+
+  - id: automatic-login-off
+    title: Automatic login is off
+    description: >-
+      With automatic login, anyone who restarts your Mac gets into your account.
+      Turn it off in System Settings › Users & Groups › "Automatically log in as".
+    domain: security
+    tier: check-only
+    security_impact: raises
+    check:
+      command: defaults read /Library/Preferences/com.apple.loginwindow autoLoginUser 2>/dev/null || echo off
+      match: { type: equals, value: "off" }
+    references:
+      - https://github.com/usnistgov/macos_security/blob/tahoe/rules/system_settings/system_settings_automatic_login_disable.yaml
+
+  - id: password-hint-none
+    title: No password hint is stored
+    description: >-
+      A stored password hint can help someone guess your password. Remove it with:
+      sudo dscl . -delete /Users/<name> hint
+    domain: security
+    tier: check-only
+    security_impact: raises
+    check:
+      command: dscl . -list /Users hint | awk 'NF > 1' | grep -q . && echo stored || echo none
+      match: { type: equals, value: none }
+    references:
+      - https://github.com/usnistgov/macos_security/blob/tahoe/rules/os/os_password_hint_remove.yaml
+      - https://github.com/drduh/macOS-Security-and-Privacy-Guide#first-boot
+
+  - id: password-hints-disable
+    title: Never show password hints at login
+    description: The login window no longer shows a password hint after failed attempts.
+    domain: security
+    tier: recommended
+    security_impact: raises
+    requires_admin: true
+    check:
+      command: defaults read /Library/Preferences/com.apple.loginwindow RetriesUntilHint
+      match: { type: equals, value: "0" }
+    apply: defaults write /Library/Preferences/com.apple.loginwindow RetriesUntilHint -int 0
+    revert: defaults delete /Library/Preferences/com.apple.loginwindow RetriesUntilHint
+    references:
+      - https://github.com/usnistgov/macos_security/blob/tahoe/rules/system_settings/system_settings_password_hints_disable.yaml
+
+  - id: login-name-and-password
+    title: Ask for name and password at login
+    description: >-
+      The login window shows empty name and password fields instead of a list of
+      users, so an attacker must also know an account name.
+    domain: security
+    tier: recommended
+    security_impact: raises
+    requires_admin: true
+    check:
+      command: defaults read /Library/Preferences/com.apple.loginwindow SHOWFULLNAME
+      match: { type: equals, value: "1" }
+    apply: defaults write /Library/Preferences/com.apple.loginwindow SHOWFULLNAME -bool true
+    revert: defaults delete /Library/Preferences/com.apple.loginwindow SHOWFULLNAME
+    references:
+      - https://github.com/usnistgov/macos_security/blob/tahoe/rules/system_settings/system_settings_loginwindow_prompt_username_password_enforce.yaml
+
+  - id: guest-account-disable
+    title: Disable the guest account
+    description: Nobody can log in to your Mac as a guest without a password.
+    domain: security
+    tier: recommended
+    security_impact: raises
+    requires_admin: true
+    check:
+      # A missing key means the guest account is off (the macOS default).
+      command: defaults read /Library/Preferences/com.apple.loginwindow GuestEnabled 2>/dev/null || echo 0
+      match: { type: equals, value: "0" }
+    apply: defaults write /Library/Preferences/com.apple.loginwindow GuestEnabled -bool false
+    revert: defaults write /Library/Preferences/com.apple.loginwindow GuestEnabled -bool true
+    references:
+      - https://github.com/usnistgov/macos_security/blob/tahoe/rules/system_settings/system_settings_guest_account_disable.yaml

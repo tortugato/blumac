@@ -1,0 +1,181 @@
+# Settings catalog: Sharing & Network. Schema and conventions: docs/SPEC.md §5.
+group: Sharing & Network
+settings:
+  - id: remote-login-disable
+    title: Turn off Remote Login (SSH server)
+    description: >-
+      Nobody can log in to your Mac over the network with SSH. Off by default;
+      this setting turns it off again if it was enabled.
+    domain: security
+    tier: recommended
+    security_impact: raises
+    requires_admin: true
+    check:
+      command: launchctl print-disabled system | grep -F '"com.openssh.sshd" => enabled' || echo not enabled
+      match: { type: equals, value: not enabled }
+    apply: |
+      launchctl bootout system/com.openssh.sshd 2>/dev/null || true
+      launchctl disable system/com.openssh.sshd
+    revert: |
+      launchctl enable system/com.openssh.sshd
+      launchctl bootstrap system /System/Library/LaunchDaemons/ssh.plist
+    references:
+      - https://github.com/usnistgov/macos_security/blob/tahoe/rules/system_settings/system_settings_ssh_disable.yaml
+      - https://support.apple.com/guide/mac-help/allow-a-remote-computer-to-access-your-mac-mchlp1066/mac
+
+  - id: tftp-disable
+    title: Turn off the TFTP server
+    description: >-
+      TFTP transfers files without any authentication. Off by default; this setting
+      turns it off again if it was enabled.
+    domain: security
+    tier: recommended
+    security_impact: raises
+    requires_admin: true
+    check:
+      command: launchctl print-disabled system | grep -F '"com.apple.tftpd" => enabled' || echo not enabled
+      match: { type: equals, value: not enabled }
+    apply: |
+      launchctl bootout system/com.apple.tftpd 2>/dev/null || true
+      launchctl disable system/com.apple.tftpd
+    revert: |
+      launchctl enable system/com.apple.tftpd
+      launchctl bootstrap system /System/Library/LaunchDaemons/tftp.plist
+    references:
+      - https://github.com/usnistgov/macos_security/blob/tahoe/rules/os/os_tftpd_disable.yaml
+
+  - id: printer-sharing-disable
+    title: Turn off printer sharing
+    description: Other computers on the network cannot use the printers connected to your Mac.
+    domain: security
+    tier: recommended
+    security_impact: raises
+    requires_admin: true
+    check:
+      command: cupsctl | grep '^_share_printers='
+      match: { type: equals, value: _share_printers=0 }
+    apply: cupsctl --no-share-printers
+    revert: cupsctl --share-printers
+    references:
+      - https://github.com/usnistgov/macos_security/blob/tahoe/rules/system_settings/system_settings_printer_sharing_disable.yaml
+
+  - id: cups-remote-admin-disable
+    title: Turn off remote printer administration
+    description: Other computers cannot manage the printing system (CUPS) of your Mac.
+    domain: security
+    tier: recommended
+    security_impact: raises
+    requires_admin: true
+    check:
+      command: cupsctl | grep '^_remote_admin='
+      match: { type: equals, value: _remote_admin=0 }
+    apply: cupsctl --no-remote-admin
+    revert: cupsctl --remote-admin
+    references:
+      - https://www.cups.org/doc/man-cupsctl.html
+
+  - id: cups-remote-any-disable
+    title: Accept print jobs only from the local network
+    description: The printing system (CUPS) does not accept connections from the internet.
+    domain: security
+    tier: recommended
+    security_impact: raises
+    requires_admin: true
+    check:
+      command: cupsctl | grep '^_remote_any='
+      match: { type: equals, value: _remote_any=0 }
+    apply: cupsctl --no-remote-any
+    revert: cupsctl --remote-any
+    references:
+      - https://www.cups.org/doc/man-cupsctl.html
+
+  - id: bluetooth-sharing-disable
+    title: Turn off Bluetooth sharing
+    description: Nearby devices cannot send files to or browse your Mac over Bluetooth.
+    domain: security
+    tier: recommended
+    security_impact: raises
+    check:
+      # A missing key means Bluetooth sharing is off (the macOS default).
+      command: defaults -currentHost read com.apple.Bluetooth PrefKeyServicesEnabled 2>/dev/null || echo 0
+      match: { type: equals, value: "0" }
+    apply: defaults -currentHost write com.apple.Bluetooth PrefKeyServicesEnabled -bool false
+    revert: defaults -currentHost write com.apple.Bluetooth PrefKeyServicesEnabled -bool true
+    references:
+      - https://github.com/usnistgov/macos_security/blob/tahoe/rules/system_settings/system_settings_bluetooth_sharing_disable.yaml
+
+  - id: airdrop-receiving-off
+    title: Turn off AirDrop receiving
+    description: >-
+      Your Mac no longer appears in AirDrop and cannot receive files from nearby
+      devices. You can still send files. Change it back in Control Center › AirDrop.
+    domain: security
+    tier: expert
+    security_impact: raises
+    check:
+      command: defaults read com.apple.sharingd DiscoverableMode
+      match: { type: equals, value: "Off" }
+    apply: defaults write com.apple.sharingd DiscoverableMode -string Off
+    revert: defaults delete com.apple.sharingd DiscoverableMode
+    references:
+      - https://support.apple.com/119857
+      - https://github.com/usnistgov/macos_security/blob/tahoe/rules/os/os_airdrop_disable.yaml
+
+  - id: multicast-advertisements-disable
+    title: Stop advertising services on the network (Bonjour)
+    description: >-
+      Your Mac stops announcing its services to the local network. Warning: this
+      also turns off AirPlay to this Mac and AirPrint. Takes effect after a restart.
+    domain: privacy
+    tier: expert
+    security_impact: raises
+    requires_admin: true
+    check:
+      command: defaults read /Library/Preferences/com.apple.mDNSResponder.plist NoMulticastAdvertisements
+      match: { type: equals, value: "1" }
+    apply: defaults write /Library/Preferences/com.apple.mDNSResponder.plist NoMulticastAdvertisements -bool true
+    revert: defaults delete /Library/Preferences/com.apple.mDNSResponder.plist NoMulticastAdvertisements
+    references:
+      - https://github.com/drduh/macOS-Security-and-Privacy-Guide#network-hardening
+      - https://github.com/usnistgov/macos_security/blob/tahoe/rules/os/os_bonjour_disable.yaml
+
+  - id: computer-name-generic
+    title: Use a generic computer name
+    description: >-
+      Devices on the same network can see your computer name, for example
+      "Alex's MacBook Pro". This setting renames your Mac to its model name, such as
+      "MacBook Pro", for both the computer name and the local network name. Revert
+      restores your previous names.
+    domain: privacy
+    tier: recommended
+    security_impact: neutral
+    requires_admin: true
+    check:
+      # Prints "generic", or the current names (which revert restores).
+      command: |
+        model=$(system_profiler SPHardwareDataType | awk -F': ' '/Model Name/ {print $2}')
+        host_model=$(echo "$model" | tr ' ' '-')
+        name=$(scutil --get ComputerName)
+        host=$(scutil --get LocalHostName)
+        case "$host" in
+          "$host_model" | "$host_model"-[0-9]*) host_generic=yes ;;
+          *) host_generic=no ;;
+        esac
+        if [ "$name" = "$model" ] && [ "$host_generic" = yes ]; then
+          echo generic
+        else
+          printf '%s\n%s\n' "$name" "$host"
+        fi
+      match: { type: equals, value: generic }
+    apply: |
+      model=$(system_profiler SPHardwareDataType | awk -F': ' '/Model Name/ {print $2}')
+      test -n "$model"
+      scutil --set ComputerName "$model"
+      scutil --set LocalHostName "$(echo "$model" | tr ' ' '-')"
+    revert: |
+      test -n "$BLUMAC_PREVIOUS"
+      scutil --set ComputerName "$(printf '%s\n' "$BLUMAC_PREVIOUS" | sed -n 1p)"
+      scutil --set LocalHostName "$(printf '%s\n' "$BLUMAC_PREVIOUS" | sed -n 2p)"
+    references:
+      - https://github.com/drduh/macOS-Security-and-Privacy-Guide#first-boot
+      - https://ss64.com/mac/scutil.html
