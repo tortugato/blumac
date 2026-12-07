@@ -52,7 +52,13 @@ func (brew Brew) environment() []string {
 		// instead of prompting on the terminal, where the prompt would break the screen.
 		"SUDO_ASKPASS=/usr/bin/false",
 	}
-	for _, name := range []string{"HOME", "USER", "LOGNAME", "TMPDIR"} {
+	return append(env, userEnvironment("HOME", "USER", "LOGNAME", "TMPDIR")...)
+}
+
+// userEnvironment returns NAME=value for the variables that are set.
+func userEnvironment(names ...string) []string {
+	var env []string
+	for _, name := range names {
 		if value, ok := os.LookupEnv(name); ok {
 			env = append(env, name+"="+value)
 		}

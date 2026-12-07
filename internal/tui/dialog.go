@@ -19,6 +19,10 @@ const (
 	confirmRevertDialog
 	restoreDialog
 	summaryDialog
+	confirmInstallDialog
+	confirmUninstallDialog
+	leftoversDialog
+	getHomebrewDialog
 )
 
 // dialog is a box in place of the list that asks the user before changes and reports after them.
@@ -29,7 +33,7 @@ type dialog struct {
 	field   *textField // a file path, or nil
 	label   string     // label of the field
 	buttons []button
-	queue   []int // the settings the dialog is about
+	queue   []int // the settings or apps the dialog is about
 }
 
 // lines renders the dialog content (without its box) for the given width.

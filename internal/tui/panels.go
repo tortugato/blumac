@@ -33,7 +33,7 @@ type listLine struct {
 // and the rows of its items, with an optional dashed divider before some of them.
 type panelSection struct {
 	heading      string // rendered, may include a note
-	count        string // rendered, e.g. "3/4"
+	count        string // rendered, e.g. "3/4", or "" for none
 	items        []int
 	dividerAt    int // position in items where the divider goes, or -1
 	dividerLabel string
@@ -65,8 +65,12 @@ func (p panelList) layout(sections []panelSection, row func(item, width int) str
 // between "│ … │" with the divider, and the bottom border.
 func (section panelSection) panel(width int, row func(item, width int) string) []cell {
 	inner := width - panelChrome
-	fill := strings.Repeat("─", max(width-lipgloss.Width(section.heading)-lipgloss.Width(section.count)-8, 1))
-	cells := []cell{{text: mutedStyle.Render("╭─ ") + section.heading + " " + mutedStyle.Render(fill) + " " + section.count + mutedStyle.Render(" ─╮"), item: -1}}
+	count := ""
+	if section.count != "" {
+		count = " " + section.count + " "
+	}
+	fill := strings.Repeat("─", max(width-lipgloss.Width(section.heading)-lipgloss.Width(count)-6, 1))
+	cells := []cell{{text: mutedStyle.Render("╭─ ") + section.heading + " " + mutedStyle.Render(fill) + count + mutedStyle.Render("─╮"), item: -1}}
 	side := mutedStyle.Render("│")
 	for n, item := range section.items {
 		if n == section.dividerAt {

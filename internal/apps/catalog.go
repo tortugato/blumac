@@ -9,15 +9,16 @@ import (
 
 // App is one catalog entry (schema: docs/SPEC.md §6).
 type App struct {
-	ID          string `yaml:"id"`
-	Name        string `yaml:"name"`
-	Cask        string `yaml:"cask"`
-	Formula     string `yaml:"formula"`
-	Category    string `yaml:"category"`
-	Recommended bool   `yaml:"recommended"`
-	Description string `yaml:"description"`
-	PrivacyNote string `yaml:"privacy_note"`
-	Homepage    string `yaml:"homepage"`
+	ID          string  `yaml:"id"`
+	Name        string  `yaml:"name"`
+	Cask        string  `yaml:"cask"`
+	Formula     string  `yaml:"formula"`
+	Category    string  `yaml:"category"`
+	Recommended bool    `yaml:"recommended"`
+	Description string  `yaml:"description"`
+	PrivacyNote string  `yaml:"privacy_note"`
+	Privacy     Privacy `yaml:"privacy"`
+	Homepage    string  `yaml:"homepage"`
 }
 
 // IsCask reports whether the app is a Homebrew cask (an app bundle), not a formula.

@@ -52,7 +52,7 @@ func Run(options Options) error {
 	tabs := []screen{
 		newSettingsScreen(session, securityTab, settingsCatalog, engine, keepingAlive),
 		newSettingsScreen(session, tweaksTab, settingsCatalog, engine, keepingAlive),
-		newAppsScreen(session, appsCatalog),
+		newAppsScreen(session, appsCatalog, options.DryRun, keepingAlive),
 	}
 	_, err = tea.NewProgram(newApp(options, tabs)).Run()
 	return err

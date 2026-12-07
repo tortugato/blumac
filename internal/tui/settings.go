@@ -188,17 +188,27 @@ func (s settingsScreen) View() string {
 // Message is shown above the footer: the progress of a run, a hint, or the outcome of
 // the last run. A coloured bar makes it stand out: yellow, green on success, red on failure.
 func (s settingsScreen) Message() string {
-	switch {
-	case s.run != nil && s.run.next < len(s.run.queue):
+	progress := ""
+	if s.run != nil && s.run.next < len(s.run.queue) {
 		verb := map[change]string{applyChange: "Applying", revertChange: "Reverting"}[s.run.change]
-		return messageBar(noticeStyle, noticeStyle.Bold(true).Render(verb+" "+strconv.Itoa(s.run.next+1)+" of "+
-			strconv.Itoa(len(s.run.queue))+": "+s.settings[s.run.queue[s.run.next]].Title+"…"))
-	case s.notice != "":
-		return messageBar(noticeStyle, noticeStyle.Bold(true).Render(s.notice))
-	case s.result != "" && s.resultFailed:
-		return messageBar(notAppliedStyle, s.result)
-	case s.result != "":
-		return messageBar(appliedStyle, s.result)
+		progress = verb + " " + strconv.Itoa(s.run.next+1) + " of " + strconv.Itoa(len(s.run.queue)) + ": " +
+			s.settings[s.run.queue[s.run.next]].Title + "…"
+	}
+	return statusMessage(progress, s.notice, s.result, s.resultFailed)
+}
+
+// statusMessage picks the line above the footer: progress or a hint in yellow, else the
+// outcome of the last run in green, or red when something failed.
+func statusMessage(progress, notice, result string, failed bool) string {
+	switch {
+	case progress != "":
+		return messageBar(noticeStyle, noticeStyle.Bold(true).Render(progress))
+	case notice != "":
+		return messageBar(noticeStyle, noticeStyle.Bold(true).Render(notice))
+	case result != "" && failed:
+		return messageBar(notAppliedStyle, result)
+	case result != "":
+		return messageBar(appliedStyle, result)
 	}
 	return ""
 }

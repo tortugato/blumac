@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"strconv"
 	"strings"
 
 	"github.com/tortugato/blumac/internal/apps"
@@ -15,7 +16,7 @@ func (s appsScreen) detailLines() []string {
 	lines := append([]string{cursorStyle.Render(app.Name)}, wrapText(app.Description, prose)...)
 	lines = append(lines, "")
 	lines = append(lines, labelled("Status", []string{s.appStatusText()})...)
-	lines = append(lines, labelled("Privacy", wrapText(app.PrivacyNote, prose-labelWidth))...)
+	lines = append(lines, labelled("Privacy", append(privacyFacts(app.Privacy), wrapText(app.PrivacyNote, prose-labelWidth)...))...)
 	lines = append(lines, labelled("About", []string{strings.Join(appFacts(app), mutedStyle.Render(" · "))})...)
 	lines = append(lines, "")
 	lines = append(lines, card(cardHeading("Install", adminNote(status.InstallAdmin)),
@@ -50,6 +51,19 @@ func (s appsScreen) appStatusText() string {
 		text += "   " + cursorStyle.Render("[x] selected")
 	}
 	return text
+}
+
+// privacyFacts are the score and the facts it counts, e.g. "▰▰▰▰▱ 4 of 5" and "✓ open source".
+func privacyFacts(privacy apps.Privacy) []string {
+	lines := []string{privacyDots(privacy) + " " + strconv.Itoa(privacy.Score()) + " of " + strconv.Itoa(apps.MaxPrivacyScore)}
+	for _, fact := range privacy.Facts() {
+		mark := notAppliedStyle.Render("✗")
+		if fact.Good {
+			mark = appliedStyle.Render("✓")
+		}
+		lines = append(lines, mark+" "+fact.Text)
+	}
+	return lines
 }
 
 // appFacts lists category, package and whether the Recommended preset includes the app.

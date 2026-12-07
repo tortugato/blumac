@@ -2,7 +2,6 @@ package tui
 
 import (
 	"slices"
-	"strconv"
 	"strings"
 
 	"charm.land/lipgloss/v2"
@@ -24,13 +23,11 @@ func (s appsScreen) panelSections() []panelSection {
 		last := &sections[len(sections)-1]
 		last.items = append(last.items, i)
 	}
-	for i := range sections {
-		sections[i].count = s.installedText(sections[i].items)
-	}
-	return sections
+	return sections // no counts: installing every app of a category is not a goal
 }
 
-// row renders "› [x] ✓ Name · hint" to fit width; the name is cut with "…" when needed.
+// row renders "› [x] ✓ Name · hint" to fit width, with the privacy score at the right end;
+// the name is cut with "…" when needed.
 func (s appsScreen) row(index, width int) string {
 	cursor := "  "
 	if index == s.cursor {
@@ -41,11 +38,25 @@ func (s appsScreen) row(index, width int) string {
 	if text := appStateHint(s.statuses[index].State); text != "" {
 		hint = dotSeparator + text
 	}
-	name := ellipsis(s.apps[index].Name, width-lipgloss.Width(cursor+checkbox+hint)-2) // icon and space
+	score := " " + privacyDots(s.apps[index].Privacy)
+	name := ellipsis(s.apps[index].Name, width-lipgloss.Width(cursor+checkbox+hint+score)-2) // icon and space
 	if index == s.cursor {
 		name = cursorStyle.Render(name)
 	}
-	return cursor + checkbox + appStateIcon(s.statuses[index].State) + " " + name + hint
+	return fitWidth(cursor+checkbox+appStateIcon(s.statuses[index].State)+" "+name+hint, width-lipgloss.Width(score)) + score
+}
+
+// privacyDots shows the privacy score as a bar, e.g. ▰▰▰▰▱: green from 4, yellow at 3, red below.
+func privacyDots(privacy apps.Privacy) string {
+	score := privacy.Score()
+	style := appliedStyle
+	switch {
+	case score <= 2:
+		style = notAppliedStyle
+	case score == 3:
+		style = noticeStyle
+	}
+	return style.Render(strings.Repeat("▰", score)) + mutedStyle.Render(strings.Repeat("▱", apps.MaxPrivacyScore-score))
 }
 
 // checkbox: faint when not selected, blue when selected, empty when brew cannot install or remove the app.
@@ -87,44 +98,22 @@ func appStateHint(state apps.State) string {
 	return ""
 }
 
-// installedText is "installed/total", green when all are installed; apps Homebrew does not offer do not count.
-func (s appsScreen) installedText(indices []int) string {
-	installed, total := 0, 0
-	for _, i := range indices {
-		switch s.statuses[i].State {
-		case apps.Unavailable:
-			continue
-		case apps.Installed, apps.InstalledOutside:
-			installed++
-		}
-		total++
-	}
-	text := strconv.Itoa(installed) + "/" + strconv.Itoa(total)
-	if installed == total {
-		return appliedStyle.Render(text)
-	}
-	return text
-}
-
-// summary is e.g. "Installed 21/58 · checking…" with a legend of the icons, or says that Homebrew is missing.
+// summary is a legend of the icons, after "Checking which apps are installed…" while brew
+// answers, or says that Homebrew is missing.
 func (s appsScreen) summary() string {
 	if !s.hasBrew {
 		return noticeStyle.Render("Homebrew is not installed.") + " blumac installs apps with Homebrew: Get Homebrew (h) sets it up."
-	}
-	all := make([]int, len(s.apps))
-	for i := range all {
-		all[i] = i
-	}
-	text := "Installed " + s.installedText(all)
-	if s.statuses[0].State == apps.Checking { // brew answers for all apps at once
-		text += dotSeparator + "checking…"
 	}
 	legend := strings.Join([]string{
 		appliedStyle.Render("✓") + " installed",
 		"✓ installed without Homebrew",
 		"○ not installed",
+		appliedStyle.Render("▰▰▰▰") + mutedStyle.Render("▱") + " privacy score",
 	}, dotSeparator)
-	return beside(text, legend, s.width)
+	if s.statuses[0].State == apps.Checking { // brew answers for all apps at once
+		return beside(mutedStyle.Render("Checking which apps are installed…"), legend, s.width)
+	}
+	return legend
 }
 
 // buttons are the actions above the content; narrow windows get short labels.
@@ -160,6 +149,7 @@ func (s appsScreen) buttonsWith(short bool) []button {
 	}
 	for i, width := range s.buttonWidths(short) {
 		buttons[i].width = width
+		buttons[i].enabled = buttons[i].enabled && s.dialog == nil && s.run == nil
 	}
 	return buttons
 }

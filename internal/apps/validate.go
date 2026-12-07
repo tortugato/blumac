@@ -24,6 +24,7 @@ func validateApp(app App, entry string, problems *catalog.Problems) {
 	problems.Require(entry, "description", app.Description)
 	problems.Require(entry, "privacy_note", app.PrivacyNote)
 	problems.RequireHTTPS(entry, "homepage", app.Homepage)
+	validatePrivacy(app.Privacy, entry, problems)
 	if (app.Cask == "") == (app.Formula == "") {
 		problems.Add(entry, "needs exactly one of cask or formula")
 	}
@@ -31,4 +32,14 @@ func validateApp(app App, entry string, problems *catalog.Problems) {
 	if strings.Contains(app.Package(), "/") {
 		problems.Add(entry, "%q must come from Homebrew's own repositories, not a tap", app.Package())
 	}
+}
+
+// validatePrivacy requires every privacy fact, so the score never rests on a missing one.
+func validatePrivacy(privacy Privacy, entry string, problems *catalog.Problems) {
+	if privacy.OpenSource == nil {
+		problems.Add(entry, "privacy.open_source is required")
+	}
+	problems.OneOf(entry, "privacy.telemetry", privacy.Telemetry, TelemetryNone, TelemetryOptIn, TelemetryDefault)
+	problems.OneOf(entry, "privacy.data", privacy.Data, DataNone, DataLocal, DataE2EE, DataCloud)
+	problems.OneOf(entry, "privacy.account", privacy.Account, AccountNone, AccountOptional, AccountAnonymous, AccountRequired)
 }

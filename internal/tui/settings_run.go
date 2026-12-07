@@ -142,14 +142,11 @@ func (s settingsScreen) restoreDialog() *dialog {
 
 // titles lists the settings of a dialog, at most maxListed of them.
 func (s settingsScreen) titles(queue []int) []string {
-	var lines []string
+	titles := make([]string, len(queue))
 	for n, i := range queue {
-		if n == maxListed {
-			return append(lines, "    and "+strconv.Itoa(len(queue)-maxListed)+" more")
-		}
-		lines = append(lines, bullet(s.settings[i].Title))
+		titles[n] = s.settings[i].Title
 	}
-	return lines
+	return listed(titles, maxListed)
 }
 
 func (s settingsScreen) adminNote(queue []int) string {
@@ -185,10 +182,7 @@ func bullets(texts []string) []string {
 }
 
 func settingCount(count int) string {
-	if count == 1 {
-		return "1 setting"
-	}
-	return strconv.Itoa(count) + " settings"
+	return countText(count, "setting")
 }
 
 // defaultBackupPath is a new file in the home folder, where macOS asks for no extra access.
