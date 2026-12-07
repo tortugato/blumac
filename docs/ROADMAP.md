@@ -37,8 +37,13 @@ Until v1.0, work is committed directly to `develop` in larger commits that each 
 - After the run, remove the access again (`tccutil reset`), but only if the terminal didn't have it before
 - To test first: whether `tccutil reset` removes the access, and whether a running terminal picks up the switch without a restart
 
+## Preview → v0.1.0
+- README install section: download, checksum, build provenance (`gh attestation verify`)
+- Release workflow: no persisted credentials, deploy key only in the tag step, no Go cache
+- First release PR `develop` → `main`; the merge publishes `v0.1.0`
+
 ## Phase 5 – Distribution → v1.0.0
-- `install.sh`, README install section, demo GIF
+- `install.sh`, demo GIF
 - Release PR `develop` → `main`; the merge publishes `v1.0.0`
 - Switch to the issue-based workflow: tighten the `develop` ruleset (PR + CI required)
 

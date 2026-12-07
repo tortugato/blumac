@@ -9,7 +9,25 @@
 
 **Blue team for your Mac.** Harden macOS and set up a fresh machine from one terminal UI.
 
-> 🚧 **Early development.** Nothing to install yet. See the [roadmap](docs/ROADMAP.md).
+> 🚧 **Preview (0.x).** Works, but expect rough edges. See the [roadmap](docs/ROADMAP.md).
+
+## Install
+blumac is one universal binary (Apple silicon and Intel) from [GitHub Releases](https://github.com/tortugato/blumac/releases). It is not signed or notarized by Apple yet, so check the download yourself:
+
+```sh
+version=0.1.0
+base="https://github.com/tortugato/blumac/releases/download/v$version"
+archive="blumac_${version}_darwin_universal.tar.gz"
+curl -fL -O "$base/$archive" -O "$base/checksums.txt"
+shasum -a 256 -c --ignore-missing checksums.txt
+gh attestation verify "$archive" --repo tortugato/blumac
+mkdir blumac && tar -xzf "$archive" -C blumac
+./blumac/blumac
+```
+
+- `shasum` checks that the archive matches the release's checksums.
+- `gh attestation verify` (needs the [GitHub CLI](https://cli.github.com)) checks that GitHub Actions built the archive from this repository.
+- If you downloaded with a browser, macOS blocks the unsigned binary; remove the quarantine flag first: `xattr -d com.apple.quarantine blumac/blumac`.
 
 ## What it will do
 - **Settings:** see the live security and privacy status of your Mac. Apply the *Recommended* or *Expert* preset, or choose settings yourself. Every change shows its exact command and can be undone.

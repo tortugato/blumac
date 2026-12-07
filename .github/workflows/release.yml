@@ -2,7 +2,7 @@ name: Release
 
 # A merge of develop into main publishes a release. The version comes from the
 # Conventional Commits since the last tag (fix → patch, feat → minor, ! → major).
-# The first release is v1.0.0. Without fix/feat/breaking commits nothing is released.
+# The first release is v0.1.0. Without fix/feat/breaking commits nothing is released.
 on:
   push:
     branches: [main]
@@ -17,7 +17,7 @@ concurrency:
 # Everything is pinned to fixed versions. Dependabot updates the action SHAs;
 # the tool versions below are bumped by hand.
 env:
-  FIRST_VERSION: v1.0.0
+  FIRST_VERSION: v0.1.0
   SVU_VERSION: v3.4.4
   GORELEASER_VERSION: v2.20.5
 
@@ -32,17 +32,18 @@ jobs:
       id-token: write # sign build provenance
       attestations: write # upload build provenance
     steps:
-      # The deploy key may bypass the "release tags" ruleset; GITHUB_TOKEN may not.
+      # No credentials stay in .git/config, so later steps (svu, GoReleaser) cannot read them.
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-          ssh-key: ${{ secrets.RELEASE_DEPLOY_KEY }}
+          persist-credentials: false
 
       - name: Set up Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
+          cache: false # no shared cache another workflow could poison
 
       - name: Determine version
         id: version
@@ -57,13 +58,22 @@ jobs:
           echo "version=$next" >> "$GITHUB_OUTPUT"
           echo "Next version: ${next:-none (no releasable commits)}"
 
+      # The deploy key may bypass the "release tags" ruleset; GITHUB_TOKEN may not.
+      # It exists only in this step; the host key is GitHub's published ed25519 key.
       - name: Create tag
         if: steps.version.outputs.version != ''
         env:
           VERSION: ${{ steps.version.outputs.version }}
+          DEPLOY_KEY: ${{ secrets.RELEASE_DEPLOY_KEY }}
+          GITHUB_HOST_KEY: github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl
         run: |
+          ssh_dir="$(mktemp -d)"
+          trap 'rm -rf "$ssh_dir"' EXIT
+          (umask 077 && printf '%s\n' "$DEPLOY_KEY" > "$ssh_dir/key")
+          printf '%s\n' "$GITHUB_HOST_KEY" > "$ssh_dir/known_hosts"
+          export GIT_SSH_COMMAND="ssh -i $ssh_dir/key -o IdentitiesOnly=yes -o UserKnownHostsFile=$ssh_dir/known_hosts -o StrictHostKeyChecking=yes"
           git tag "$VERSION"
-          git push origin "$VERSION"
+          git push "git@github.com:${GITHUB_REPOSITORY}.git" "refs/tags/$VERSION"
 
       - name: Build and publish
         if: steps.version.outputs.version != ''
