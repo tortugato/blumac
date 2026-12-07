@@ -193,7 +193,7 @@ func (s settingsScreen) Message() string {
 	case s.run != nil && s.run.login != nil:
 		progress = "Admin rights: confirm with Touch ID or your password…"
 	case s.run != nil && s.run.next < len(s.run.queue):
-		verb := map[change]string{applyChange: "Applying", revertChange: "Reverting"}[s.run.change]
+		verb := map[change]string{applyChange: "Applying", revertChange: "Reverting", turnOffChange: "Turning off"}[s.run.change]
 		progress = verb + " " + strconv.Itoa(s.run.next+1) + " of " + strconv.Itoa(len(s.run.queue)) + ": " +
 			s.settings[s.run.queue[s.run.next]].Title + "…"
 	}

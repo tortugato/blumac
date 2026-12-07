@@ -19,6 +19,7 @@ var (
 	ErrUnsupported  = errors.New("not available on this Mac")
 	ErrNeedsAdmin   = errors.New("needs admin rights: authenticate first")
 	ErrStillApplied = errors.New("revert ran, but the check still passes")
+	ErrNoRecord     = errors.New("no record of the state before blumac changed it: load a backup to revert")
 )
 
 // Outcome says what Apply or Revert did.
@@ -92,11 +93,21 @@ func (e Engine) Backup(ctx context.Context, settings []Setting) *undo.Journal {
 	return backup
 }
 
-// Revert restores the "not applied" state of an applied setting with the
-// catalog's revert command. If the journal has an entry for it, revert gets the
-// check output from before the change in $BLUMAC_PREVIOUS; without one it is
-// empty, and settings that need it (e.g. the computer name) refuse to revert.
+// Revert brings back the state an applied setting had before blumac changed it,
+// with the catalog's revert command and the journal entry's check output in
+// $BLUMAC_PREVIOUS. Without an entry only tweaks revert (to the macOS default).
 func (e Engine) Revert(ctx context.Context, setting Setting) (Result, error) {
+	return e.revert(ctx, setting, false)
+}
+
+// RevertToDefault reverts like Revert, but without an entry it also turns off
+// security and privacy settings: their revert goes to the macOS default, which
+// can be weaker than the state before blumac. The caller warns the user first.
+func (e Engine) RevertToDefault(ctx context.Context, setting Setting) (Result, error) {
+	return e.revert(ctx, setting, true)
+}
+
+func (e Engine) revert(ctx context.Context, setting Setting, withoutRecord bool) (Result, error) {
 	if setting.Tier == TierCheckOnly {
 		return Result{}, ErrCheckOnly
 	}
@@ -108,13 +119,16 @@ func (e Engine) Revert(ctx context.Context, setting Setting) (Result, error) {
 		e.Undo.Forget(setting.ID) // changed back outside blumac
 		return Result{Outcome: Unchanged, Status: before}, nil
 	}
+	entry, recorded := e.Undo.Get(setting.ID)
+	if !recorded && !withoutRecord && setting.NeedsRecordToRevert() {
+		return Result{Status: before}, ErrNoRecord
+	}
 	if e.DryRun {
 		return Result{Outcome: WouldChange, Status: before}, nil
 	}
 	if err := e.requireAdmin(ctx, setting); err != nil {
 		return Result{Status: before}, err
 	}
-	entry, _ := e.Undo.Get(setting.ID)
 	previous := []string{"BLUMAC_PREVIOUS=" + entry.Previous}
 	if err := e.run(ctx, setting, setting.Revert, previous); err != nil {
 		return Result{Status: before}, fmt.Errorf("revert %s: %w", setting.ID, err)

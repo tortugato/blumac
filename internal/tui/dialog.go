@@ -35,6 +35,7 @@ type dialog struct {
 	label   string     // label of the field
 	buttons []button
 	queue   []int // the settings or apps the dialog is about
+	turnOff []int // revert dialog: the settings "Turn off anyway" changes, also those without a record
 }
 
 // lines renders the dialog content (without its box) for the given width.

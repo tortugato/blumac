@@ -9,10 +9,11 @@ settings:
     security_impact: raises
     requires_admin: true
     check:
-      command: pmset -g custom | awk '/womp/ { sum += $2 } END { print sum + 0 }'
-      match: { type: equals, value: "0" }
+      # One line per power source, e.g. "Battery womp 1", so revert can restore each.
+      command: pmset -g custom | awk '/Power:$/ { source = $1 } /^ *womp / { print source, $1, $2 }'
+      match: { type: regex, value: '^(\S+ \S+ 0\n?)+$' }
     apply: pmset -a womp 0
-    revert: pmset -a womp 1
+    revert: restore_pmset womp
     references:
       - https://github.com/usnistgov/macos_security/blob/tahoe/rules/system_settings/system_settings_wake_network_access_disable.yaml
 
@@ -27,10 +28,10 @@ settings:
     security_impact: neutral
     requires_admin: true
     check:
-      command: pmset -g custom | awk '/^ *powernap / { sum += $2 } END { print sum + 0 }'
-      match: { type: equals, value: "0" }
+      command: pmset -g custom | awk '/Power:$/ { source = $1 } /^ *powernap / { print source, $1, $2 }'
+      match: { type: regex, value: '^(\S+ \S+ 0\n?)+$' }
     apply: pmset -a powernap 0
-    revert: pmset -a powernap 1
+    revert: restore_pmset powernap
     references:
       - https://github.com/usnistgov/macos_security/blob/tahoe/rules/os/os_power_nap_disable.yaml
       - https://ss64.com/mac/pmset.html
@@ -48,10 +49,10 @@ settings:
     security_impact: lowers
     requires_admin: true
     check:
-      command: pmset -g custom | awk '/^ *(tcpkeepalive|ttyskeepawake) / { sum += $2 } END { print sum + 0 }'
-      match: { type: equals, value: "0" }
+      command: pmset -g custom | awk '/Power:$/ { source = $1 } /^ *(tcpkeepalive|ttyskeepawake) / { print source, $1, $2 }'
+      match: { type: regex, value: '^(\S+ \S+ 0\n?)+$' }
     apply: pmset -a tcpkeepalive 0 ttyskeepawake 0
-    revert: pmset -a tcpkeepalive 1 ttyskeepawake 1
+    revert: restore_pmset tcpkeepalive ttyskeepawake
     references:
       - https://ss64.com/mac/pmset.html
 
@@ -67,10 +68,18 @@ settings:
     requires_admin: true
     check:
       # 63 is 077 in decimal; a missing key means the default umask 022.
-      command: defaults read /private/var/db/com.apple.xpc.launchd/config/user.plist Umask 2>/dev/null || echo 18
+      command: defaults_or 18 read /private/var/db/com.apple.xpc.launchd/config/user.plist Umask
       match: { type: equals, value: "63" }
     apply: launchctl config user umask 077
-    revert: /usr/libexec/PlistBuddy -c 'Delete :Umask' /private/var/db/com.apple.xpc.launchd/config/user.plist
+    revert: |
+      # $BLUMAC_PREVIOUS is the umask before, in decimal; 18 (022) is the macOS default,
+      # also without a record.
+      case $BLUMAC_PREVIOUS in *[!0-9]*) echo "unexpected recorded umask" >&2; exit 1 ;; esac
+      if [ "${BLUMAC_PREVIOUS:-18}" -eq 18 ]; then
+        /usr/libexec/PlistBuddy -c 'Delete :Umask' /private/var/db/com.apple.xpc.launchd/config/user.plist
+      else
+        launchctl config user umask "$(printf '%03o' "$BLUMAC_PREVIOUS")"
+      fi
     references:
       - https://github.com/drduh/macOS-Security-and-Privacy-Guide#custom-umask
       - https://support.apple.com/101914

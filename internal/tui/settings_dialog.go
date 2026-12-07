@@ -47,8 +47,11 @@ func (s settingsScreen) dialogAction(key string) (screen, tea.Cmd) {
 	case confirmApplyDialog:
 		return s.applyDialogAction(key)
 	case confirmRevertDialog:
-		if key == "enter" {
+		switch {
+		case key == "enter" && len(d.queue) > 0:
 			return s.beginRun(revertChange, d.queue, "")
+		case key == "f" && len(d.turnOff) > 0:
+			return s.beginRun(turnOffChange, d.turnOff, "")
 		}
 	case restoreDialog:
 		switch key {

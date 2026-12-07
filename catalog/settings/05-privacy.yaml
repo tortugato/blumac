@@ -19,12 +19,24 @@ settings:
         value: |-
           0
           0
+    # Root writes into a folder admins can write: refuse_link stops a planted link.
     apply: |
-      defaults write "/Library/Application Support/CrashReporter/DiagnosticMessagesHistory.plist" AutoSubmit -bool false
-      defaults write "/Library/Application Support/CrashReporter/DiagnosticMessagesHistory.plist" ThirdPartyDataSubmit -bool false
+      plist="/Library/Application Support/CrashReporter/DiagnosticMessagesHistory.plist"
+      refuse_link "$plist"
+      defaults write "$plist" AutoSubmit -bool false
+      defaults write "$plist" ThirdPartyDataSubmit -bool false
     revert: |
-      defaults write "/Library/Application Support/CrashReporter/DiagnosticMessagesHistory.plist" AutoSubmit -bool true
-      defaults write "/Library/Application Support/CrashReporter/DiagnosticMessagesHistory.plist" ThirdPartyDataSubmit -bool true
+      plist="/Library/Application Support/CrashReporter/DiagnosticMessagesHistory.plist"
+      refuse_link "$plist"
+      restore() {
+        case $2 in
+        1) defaults write "$plist" "$1" -bool true ;;
+        0) defaults write "$plist" "$1" -bool false ;;
+        *) defaults delete "$plist" "$1" 2>/dev/null || true ;;
+        esac
+      }
+      restore AutoSubmit "$(previous_line 1)"
+      restore ThirdPartyDataSubmit "$(previous_line 2)"
     references:
       - https://github.com/drduh/macOS-Security-and-Privacy-Guide#diagnostic-data
       - https://support.apple.com/guide/mac-help/share-analytics-information-mac-apple-mh27990
@@ -81,7 +93,7 @@ settings:
     security_impact: neutral
     check:
       # A missing key means Siri was never set up, so it is off.
-      command: defaults read com.apple.assistant.support 'Assistant Enabled' 2>/dev/null || echo 0
+      command: defaults_or 0 read com.apple.assistant.support 'Assistant Enabled'
       match: { type: equals, value: "0" }
     apply: |
       defaults write com.apple.assistant.support 'Assistant Enabled' -bool false
@@ -145,8 +157,8 @@ settings:
     check:
       # Missing keys mean Handoff is on (the macOS default).
       command: |
-        defaults -currentHost read com.apple.coreservices.useractivityd ActivityAdvertisingAllowed 2>/dev/null || echo 1
-        defaults -currentHost read com.apple.coreservices.useractivityd ActivityReceivingAllowed 2>/dev/null || echo 1
+        defaults_or 1 -currentHost read com.apple.coreservices.useractivityd ActivityAdvertisingAllowed
+        defaults_or 1 -currentHost read com.apple.coreservices.useractivityd ActivityReceivingAllowed
       match:
         type: equals
         value: |-
@@ -156,8 +168,16 @@ settings:
       defaults -currentHost write com.apple.coreservices.useractivityd ActivityAdvertisingAllowed -bool false
       defaults -currentHost write com.apple.coreservices.useractivityd ActivityReceivingAllowed -bool false
     revert: |
-      defaults -currentHost delete com.apple.coreservices.useractivityd ActivityAdvertisingAllowed
-      defaults -currentHost delete com.apple.coreservices.useractivityd ActivityReceivingAllowed
+      # 0 was off before; anything else was the macOS default (on).
+      restore() {
+        if [ "$2" = 0 ]; then
+          defaults -currentHost write com.apple.coreservices.useractivityd "$1" -bool false
+        else
+          defaults -currentHost delete com.apple.coreservices.useractivityd "$1" 2>/dev/null || true
+        fi
+      }
+      restore ActivityAdvertisingAllowed "$(previous_line 1)"
+      restore ActivityReceivingAllowed "$(previous_line 2)"
     references:
       - https://github.com/drduh/macOS-Security-and-Privacy-Guide#network-hardening
       - https://support.apple.com/guide/mac-help/change-airdrop-handoff-settings-mchl6a407f99
@@ -172,9 +192,10 @@ settings:
     tier: recommended
     security_impact: neutral
     check:
+      # A missing key means .DS_Store files are written (the macOS default).
       command: |
-        defaults read com.apple.desktopservices DSDontWriteNetworkStores
-        defaults read com.apple.desktopservices DSDontWriteUSBStores
+        defaults_or 0 read com.apple.desktopservices DSDontWriteNetworkStores
+        defaults_or 0 read com.apple.desktopservices DSDontWriteUSBStores
       match:
         type: equals
         value: |-
@@ -184,8 +205,16 @@ settings:
       defaults write com.apple.desktopservices DSDontWriteNetworkStores -bool true
       defaults write com.apple.desktopservices DSDontWriteUSBStores -bool true
     revert: |
-      defaults delete com.apple.desktopservices DSDontWriteNetworkStores
-      defaults delete com.apple.desktopservices DSDontWriteUSBStores
+      # 1 was off before; anything else was the macOS default.
+      restore() {
+        if [ "$2" = 1 ]; then
+          defaults write com.apple.desktopservices "$1" -bool true
+        else
+          defaults delete com.apple.desktopservices "$1" 2>/dev/null || true
+        fi
+      }
+      restore DSDontWriteNetworkStores "$(previous_line 1)"
+      restore DSDontWriteUSBStores "$(previous_line 2)"
     references:
       - https://support.apple.com/102064
 

@@ -28,7 +28,7 @@ settings:
     tier: check-only
     security_impact: raises
     check:
-      command: defaults read /Library/Preferences/com.apple.loginwindow autoLoginUser 2>/dev/null || echo off
+      command: defaults_or off read /Library/Preferences/com.apple.loginwindow autoLoginUser
       match: { type: equals, value: "off" }
     references:
       - https://github.com/usnistgov/macos_security/blob/tahoe/rules/system_settings/system_settings_automatic_login_disable.yaml
@@ -43,7 +43,10 @@ settings:
     tier: check-only
     security_impact: raises
     check:
-      command: dscl . -list /Users hint | awk 'NF > 1' | grep -q . && echo stored || echo none
+      # Lines with more than one field are users with a hint.
+      command: |
+        hints=$(dscl . -list /Users hint)
+        if printf '%s\n' "$hints" | awk 'NF > 1' | grep -q .; then echo stored; else echo none; fi
       match: { type: equals, value: none }
     references:
       - https://github.com/usnistgov/macos_security/blob/tahoe/rules/os/os_password_hint_remove.yaml
@@ -90,7 +93,7 @@ settings:
     requires_admin: true
     check:
       # A missing key means the guest account is off (the macOS default).
-      command: defaults read /Library/Preferences/com.apple.loginwindow GuestEnabled 2>/dev/null || echo 0
+      command: defaults_or 0 read /Library/Preferences/com.apple.loginwindow GuestEnabled
       match: { type: equals, value: "0" }
     apply: defaults write /Library/Preferences/com.apple.loginwindow GuestEnabled -bool false
     revert: defaults write /Library/Preferences/com.apple.loginwindow GuestEnabled -bool true

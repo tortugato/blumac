@@ -51,6 +51,13 @@ func (s Setting) LowersSecurity() bool {
 	return s.SecurityImpact == ImpactLowers
 }
 
+// NeedsRecordToRevert reports whether Revert needs the state from before (an undo
+// record): security and privacy settings have no safe fixed "before", tweaks go back
+// to the macOS default.
+func (s Setting) NeedsRecordToRevert() bool {
+	return s.Tier != TierTweak
+}
+
 // Required reports whether a setting that is not applied counts as a problem:
 // recommended settings and checks that are not optional.
 func (s Setting) Required() bool {

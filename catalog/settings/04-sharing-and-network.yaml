@@ -11,7 +11,14 @@ settings:
     security_impact: raises
     requires_admin: true
     check:
-      command: launchctl print-disabled system | grep -F '"com.openssh.sshd" => enabled' || echo not enabled
+      # No override means the macOS default (off); fail if launchctl cannot list the overrides.
+      command: |
+        overrides=$(launchctl print-disabled system)
+        case $overrides in
+        *'"com.openssh.sshd" => enabled'*) echo enabled ;;
+        *"disabled services"*) echo not enabled ;;
+        *) exit 1 ;;
+        esac
       match: { type: equals, value: not enabled }
     apply: |
       launchctl bootout system/com.openssh.sshd 2>/dev/null || true
@@ -33,7 +40,13 @@ settings:
     security_impact: raises
     requires_admin: true
     check:
-      command: launchctl print-disabled system | grep -F '"com.apple.tftpd" => enabled' || echo not enabled
+      command: |
+        overrides=$(launchctl print-disabled system)
+        case $overrides in
+        *'"com.apple.tftpd" => enabled'*) echo enabled ;;
+        *"disabled services"*) echo not enabled ;;
+        *) exit 1 ;;
+        esac
       match: { type: equals, value: not enabled }
     apply: |
       launchctl bootout system/com.apple.tftpd 2>/dev/null || true
@@ -97,7 +110,7 @@ settings:
     security_impact: raises
     check:
       # A missing key means Bluetooth sharing is off (the macOS default).
-      command: defaults -currentHost read com.apple.Bluetooth PrefKeyServicesEnabled 2>/dev/null || echo 0
+      command: defaults_or 0 -currentHost read com.apple.Bluetooth PrefKeyServicesEnabled
       match: { type: equals, value: "0" }
     apply: defaults -currentHost write com.apple.Bluetooth PrefKeyServicesEnabled -bool false
     revert: defaults -currentHost write com.apple.Bluetooth PrefKeyServicesEnabled -bool true

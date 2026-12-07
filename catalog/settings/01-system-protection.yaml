@@ -56,21 +56,25 @@ settings:
     title_not_met: Security updates do not install automatically
     description: >-
       Security Responses and system data files, including the XProtect malware
-      signatures, should install automatically. Turn both on in System Settings ›
-      General › Software Update › Automatic Updates. `xprotect version` shows the
-      installed XProtect version.
+      signatures, should install automatically. In System Settings › General ›
+      Software Update › Automatic Updates, keep checking and downloading on and
+      turn on installing Security Responses and system files. `xprotect version`
+      shows the installed XProtect version.
     domain: security
     tier: check-only
     security_impact: raises
     check:
+      # Checking and downloading must be on too, or nothing gets installed.
       # A missing key means macOS uses its default, which is on.
       command: |
-        for key in CriticalUpdateInstall ConfigDataInstall; do
-          defaults read /Library/Preferences/com.apple.SoftwareUpdate "$key" 2>/dev/null || echo 1
+        for key in AutomaticCheckEnabled AutomaticDownload CriticalUpdateInstall ConfigDataInstall; do
+          defaults_or 1 read /Library/Preferences/com.apple.SoftwareUpdate "$key"
         done
       match:
         type: equals
         value: |-
+          1
+          1
           1
           1
     references:
@@ -108,7 +112,9 @@ settings:
     optional: true
     security_impact: raises
     check:
-      command: id -Gn | tr ' ' '\n' | grep -qx admin && echo admin || echo standard
+      command: |
+        groups=$(id -Gn)
+        case " $groups " in *" admin "*) echo admin ;; *) echo standard ;; esac
       match: { type: equals, value: standard }
     references:
       - https://github.com/drduh/macOS-Security-and-Privacy-Guide#admin-and-user-accounts

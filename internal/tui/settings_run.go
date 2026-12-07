@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -27,6 +28,7 @@ type change int
 const (
 	applyChange change = iota
 	revertChange
+	turnOffChange // revert, and send settings without a record to the macOS default
 )
 
 // run is a sequence of changes in progress, one setting after another.
@@ -63,7 +65,7 @@ const noAdminRights = "No admin rights: nothing was changed."
 // startChange opens the dialog that confirms applying or reverting the targets.
 func (s settingsScreen) startChange(kind change) (settingsScreen, tea.Cmd) {
 	queue := s.changeQueue(kind)
-	if len(queue) == 0 {
+	if len(queue) == 0 && (kind == applyChange || len(s.unrecorded()) == 0) {
 		s.notice = map[change]string{applyChange: "Nothing to apply.", revertChange: "Nothing to revert."}[kind]
 		return s, nil
 	}
@@ -76,15 +78,35 @@ func (s settingsScreen) startChange(kind change) (settingsScreen, tea.Cmd) {
 }
 
 // changeQueue is the targets that the change would affect, in list order.
+// Revert leaves out settings without a record (see settings.Setting.NeedsRecordToRevert);
+// turning off includes them.
 func (s settingsScreen) changeQueue(kind change) []int {
 	var queue []int
 	for _, i := range s.targets() {
-		applied := s.statuses[i].State == settings.Applied
-		if (kind == revertChange) == applied && s.statuses[i].State != settings.Checking {
+		state := s.statuses[i].State
+		if (kind != applyChange) == (state == settings.Applied) && state != settings.Checking &&
+			(kind != revertChange || !s.needsRecord(i)) {
 			queue = append(queue, i)
 		}
 	}
 	return queue
+}
+
+// needsRecord reports whether revert needs an undo record for setting i and has none.
+func (s settingsScreen) needsRecord(i int) bool {
+	_, recorded := s.engine.Undo.Get(s.settings[i].ID)
+	return !recorded && s.settings[i].NeedsRecordToRevert()
+}
+
+// unrecorded is the applied targets that revert leaves out for lack of a record.
+func (s settingsScreen) unrecorded() []int {
+	var unrecorded []int
+	for _, i := range s.changeQueue(turnOffChange) {
+		if s.needsRecord(i) {
+			unrecorded = append(unrecorded, i)
+		}
+	}
+	return unrecorded
 }
 
 func (s settingsScreen) applyDialog(queue []int) *dialog {
@@ -108,31 +130,49 @@ func (s settingsScreen) applyDialog(queue []int) *dialog {
 	return d
 }
 
+// revertDialog confirms reverting the queue. Settings without a record are listed
+// apart: only "Turn off anyway" changes them, after a warning.
 func (s settingsScreen) revertDialog(queue []int) *dialog {
 	d := &dialog{kind: confirmRevertDialog, title: "Revert " + settingCount(len(queue)), queue: queue, body: s.titles(queue)}
+	unrecorded := s.unrecorded()
+	if len(queue) == 0 {
+		d.title, d.body = "Turn off "+settingCount(len(unrecorded)), nil
+	}
 	var unknown []string
 	for _, i := range queue {
 		if _, ok := s.engine.Undo.Get(s.settings[i].ID); !ok {
 			unknown = append(unknown, s.settings[i].Title)
 		}
 	}
-	const fallback = "go back to the macOS default; settings that need the earlier value, such as the computer name, fail instead"
 	switch {
 	case len(unknown) == len(queue):
-		d.body = append(d.body, "", "There is no record from this session or a backup, so these "+fallback+".")
+		d.body = append(d.body, "", "There is no record from this session or a backup, so these go back to the macOS default.")
 	case len(unknown) > 0:
-		d.body = append(d.body, "", "No record from this session or a backup for these, so they "+fallback+":")
+		d.body = append(d.body, "", "No record from this session or a backup for these, so they go back to the macOS default:")
 		d.body = append(d.body, bullets(unknown)...)
 	}
-	if note := s.adminNote(queue); note != "" {
+	if len(unrecorded) > 0 {
+		d.turnOff = s.changeQueue(turnOffChange)
+		d.body = append(d.body, "", "No record of the state before blumac changed these, so Revert leaves them "+
+			"alone (load a backup with b to bring that state back):")
+		d.body = append(d.body, s.titles(unrecorded)...)
+		d.body = append(d.body, "", noticeStyle.Render("⚠ Turn off anyway")+" sends them to the macOS default instead. "+
+			"That removes their protection, even if it was there before blumac: e.g. the SSH server or guest login turns on.")
+	}
+	if note := s.adminNote(append(slices.Clone(queue), unrecorded...)); note != "" {
 		d.body = append(d.body, "", note)
 	}
-	label := "Revert"
+	var buttons []button
+	if len(queue) > 0 {
+		buttons = append(buttons, button{label: "Revert", key: "enter"})
+	}
+	if len(unrecorded) > 0 {
+		buttons = append(buttons, button{label: "Turn off anyway", key: "f"})
+	}
 	if s.engine.DryRun {
-		label = "Check"
 		d.body = append(d.body, "", "Dry run: blumac checks these settings but changes nothing.")
 	}
-	d.buttons = dialogButtons(button{label: label, key: "enter"}, button{label: "Cancel", key: "esc"})
+	d.buttons = dialogButtons(append(buttons, button{label: "Cancel", key: "esc"})...)
 	return d
 }
 
@@ -348,8 +388,11 @@ func (s settingsScreen) nextChange() (settingsScreen, tea.Cmd) {
 	engine, ctx, setting, kind := s.engine, s.session, s.settings[index], s.run.change
 	return s, s.owned(func() tea.Msg {
 		change := engine.Apply
-		if kind == revertChange {
+		switch kind {
+		case revertChange:
 			change = engine.Revert
+		case turnOffChange:
+			change = engine.RevertToDefault
 		}
 		result, err := change(ctx, setting)
 		return changeDoneMsg{index: index, result: result, err: err}
@@ -390,7 +433,7 @@ func (s settingsScreen) finishRun() settingsScreen {
 
 // outcomeLine is e.g. "✓ Applied 5 · already set 1 · backup saved to ~/blumac-backup-….json".
 func (s settingsScreen) outcomeLine(counts map[settings.Outcome]int, unverified, failed int) string {
-	verb := map[change]string{applyChange: "Applied", revertChange: "Reverted"}[s.run.change]
+	verb := map[change]string{applyChange: "Applied", revertChange: "Reverted", turnOffChange: "Turned off"}[s.run.change]
 	parts := []string{appliedStyle.Bold(true).Render("✓ " + verb + " " + strconv.Itoa(counts[settings.Changed]))}
 	if s.engine.DryRun {
 		parts = []string{messageStyle.Render("Dry run: would change " + strconv.Itoa(counts[settings.WouldChange]))}
