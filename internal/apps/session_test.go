@@ -53,16 +53,3 @@ exit 3`
 		}
 	}
 }
-
-func TestCurrentText(t *testing.T) {
-	tests := []struct{ line, want string }{
-		{"==> Pouring\r", "==> Pouring"},
-		{"#####  10%\r##########  50%\r#################### 100%", "#################### 100%"},
-		{"   ", ""},
-	}
-	for _, test := range tests {
-		if got := currentText(test.line); got != test.want {
-			t.Errorf("currentText(%q) = %q, want %q", test.line, got, test.want)
-		}
-	}
-}

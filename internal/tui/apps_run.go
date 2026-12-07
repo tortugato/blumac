@@ -245,7 +245,7 @@ func (s appsScreen) sessionEvent(event apps.SessionEvent) (appsScreen, tea.Cmd) 
 		}
 		return s.sessionDone(event.Err)
 	case event.Prompt:
-		s.dialog = passwordPrompt(event.Retry)
+		s.dialog = passwordPrompt("Homebrew needs admin rights for this step.", event.Retry)
 	case event.Line != "":
 		s.run.output = event.Line
 	}
@@ -312,14 +312,7 @@ func (s appsScreen) answerPassword(key string) (appsScreen, tea.Cmd) {
 	if s.run == nil || s.run.session == nil {
 		return s, nil
 	}
-	if key == "esc" {
-		s.run.cancelled = true
-		s.run.session.Stop()
-		return s, nil
-	}
-	if err := s.run.session.Answer(password); err != nil {
-		s.run.session.Stop()
-	}
+	s.run.cancelled = answerPrompt(s.run.session, password, key)
 	return s, nil
 }
 

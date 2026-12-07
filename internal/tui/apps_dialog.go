@@ -111,20 +111,6 @@ func paragraph(body []string) []string {
 	return append(body, "")
 }
 
-// passwordPrompt asks for the admin password when sudo wants it and Touch ID was not used.
-func passwordPrompt(retry bool) *dialog {
-	d := &dialog{kind: passwordDialog, title: "Admin password", body: []string{
-		"Homebrew needs admin rights for this step. Enter the password of your Mac account; " +
-			"blumac passes it straight to sudo and does not keep it.",
-	}}
-	if retry {
-		d.body = append(d.body, "", notAppliedStyle.Render("Wrong password, try again."))
-	}
-	d.field, d.label = &textField{editing: true, masked: true}, "Password"
-	d.buttons = dialogButtons(button{label: "OK", key: "enter"}, button{label: "Cancel", key: "esc"})
-	return d
-}
-
 // dialogInput passes typed or pasted text to the password field.
 func (s appsScreen) dialogInput(msg tea.Msg) appsScreen {
 	if s.dialog != nil && s.dialog.field != nil && s.dialog.field.editing {

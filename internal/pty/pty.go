@@ -1,4 +1,5 @@
-package apps
+// Package pty opens pseudo-terminals, so programs such as sudo see a terminal that blumac owns.
+package pty
 
 import (
 	"bytes"
@@ -8,12 +9,12 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-// ptyColumns is the width brew sees, so its output wraps like in a normal window.
-const ptyColumns = 120
+// columns is the width a program sees, so its output wraps like in a normal window.
+const columns = 120
 
-// openPty opens a new pseudo-terminal: the controlling side (read what the program
+// Open opens a new pseudo-terminal: the controlling side (read what the program
 // prints, write what it reads) and the program's side, e.g. /dev/ttys013, without echo.
-func openPty() (master, terminal *os.File, err error) {
+func Open() (master, terminal *os.File, err error) {
 	master, name, err := openMaster()
 	if err != nil {
 		return nil, nil, err
@@ -24,7 +25,7 @@ func openPty() (master, terminal *os.File, err error) {
 		return nil, nil, err
 	}
 	fd := int(terminal.Fd()) // #nosec G115 -- file descriptors fit in int
-	_ = unix.IoctlSetWinsize(fd, unix.TIOCSWINSZ, &unix.Winsize{Row: 40, Col: ptyColumns})
+	_ = unix.IoctlSetWinsize(fd, unix.TIOCSWINSZ, &unix.Winsize{Row: 40, Col: columns})
 	// No echo: what blumac types (a password) never shows up in the output it reads.
 	termios, err := unix.IoctlGetTermios(fd, unix.TIOCGETA)
 	if err == nil {

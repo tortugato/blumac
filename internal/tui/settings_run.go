@@ -36,6 +36,7 @@ type run struct {
 	next    int    // position in queue of the setting being changed
 	backup  string // file to save a backup to before the first change, or ""
 	results []runResult
+	login   *privilege.Login // sudo logging in, or nil
 }
 
 type runResult struct {
@@ -46,11 +47,18 @@ type runResult struct {
 
 // Messages of a run, in the order they arrive.
 type (
-	sudoCheckedMsg struct{ active bool }
-	sudoDoneMsg    struct{ err error }
-	backupDoneMsg  struct{ err error }
-	changeDoneMsg  runResult
+	sudoCheckedMsg  struct{ active bool }
+	loginStartedMsg struct {
+		login *privilege.Login
+		err   error
+	}
+	loginEventMsg struct{ event privilege.Event }
+	backupDoneMsg struct{ err error }
+	changeDoneMsg runResult
 )
+
+// noAdminRights is the outcome of a run that could not log in with sudo.
+const noAdminRights = "No admin rights: nothing was changed."
 
 // startChange opens the dialog that confirms applying or reverting the targets.
 func (s settingsScreen) startChange(kind change) (settingsScreen, tea.Cmd) {
@@ -234,13 +242,15 @@ func (s settingsScreen) handleRunMsg(msg tea.Msg) (settingsScreen, tea.Cmd) {
 		if msg.active {
 			return s.afterSudo()
 		}
-		done := func(err error) tea.Msg { return ownedMsg{owner: s.tab.title, msg: sudoDoneMsg{err: err}} }
-		return s, tea.ExecProcess(privilege.Authenticate(), done)
-	case sudoDoneMsg:
+		return s, s.authenticate()
+	case loginStartedMsg:
 		if msg.err != nil {
-			return s.abortRun("No admin rights: nothing was changed.")
+			return s.abortRun(noAdminRights + " " + msg.err.Error())
 		}
-		return s.afterSudo()
+		s.run.login = msg.login
+		return s, s.listen()
+	case loginEventMsg:
+		return s.loginEvent(msg.event)
 	case backupDoneMsg:
 		if msg.err != nil {
 			return s.abortRun("Backup failed, so nothing was changed: " + msg.err.Error())
@@ -253,6 +263,50 @@ func (s settingsScreen) handleRunMsg(msg tea.Msg) (settingsScreen, tea.Cmd) {
 		}
 		s.run.next++
 		return s.nextChange()
+	}
+	return s, nil
+}
+
+// authenticate logs in with sudo in the admin helper, where macOS shows the Touch ID
+// dialog or sudo asks for the password, while blumac keeps the screen.
+func (s settingsScreen) authenticate() tea.Cmd {
+	ctx := s.session
+	return s.owned(func() tea.Msg {
+		login, err := privilege.Authenticate(ctx)
+		return loginStartedMsg{login: login, err: err}
+	})
+}
+
+// listen waits for the next event of the login.
+func (s settingsScreen) listen() tea.Cmd {
+	events := s.run.login.Events
+	return s.owned(func() tea.Msg { return loginEventMsg{event: <-events} })
+}
+
+// loginEvent asks for the password when sudo wants it, and goes on when the login ended.
+func (s settingsScreen) loginEvent(event privilege.Event) (settingsScreen, tea.Cmd) {
+	switch {
+	case event.Done:
+		s.run.login = nil
+		if s.dialog != nil && s.dialog.kind == passwordDialog {
+			s.dialog = nil // sudo gave up, e.g. after three wrong passwords
+		}
+		if event.Err != nil {
+			return s.abortRun(noAdminRights)
+		}
+		return s.afterSudo()
+	case event.Prompt:
+		s.dialog = passwordPrompt("Some of these settings need admin rights.", event.Retry)
+	}
+	return s, s.listen()
+}
+
+// answerPassword types the password into sudo's prompt; esc cancels the login, which then ends.
+func (s settingsScreen) answerPassword(key string) (screen, tea.Cmd) {
+	password := s.dialog.field.value
+	s.dialog = nil
+	if s.run != nil && s.run.login != nil {
+		answerPrompt(s.run.login, password, key)
 	}
 	return s, nil
 }

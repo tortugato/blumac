@@ -39,7 +39,7 @@ flowchart LR
     engine --> catalogSettings[("catalog/settings/*.yaml")]
     brew --> catalogApps[("apps.yaml")]
     engine --> undo["Undo journal: in memory, optional JSON backup"]
-    engine --> privilege["Privilege helper: one sudo prompt + keep-alive"]
+    engine --> privilege["Admin helper: one sudo login in blumac's pseudo-terminal + keep-alive"]
 ```
 
 Planned layout:
@@ -48,7 +48,8 @@ cmd/blumac/            entry point
 internal/tui/          Bubble Tea models (one file per screen)
 internal/settings/     loading, status checks, matchers, apply/revert
 internal/apps/         Homebrew adapter (detect, install, uninstall)
-internal/privilege/    sudo session handling
+internal/privilege/    admin helper: sudo login, admin commands, keep-alive
+internal/pty/          pseudo-terminals for sudo (admin helper, brew)
 internal/undo/         undo journal, backup export/import
 catalog/settings/      settings catalog, one file per group
 catalog/apps.yaml      apps catalog
@@ -97,8 +98,9 @@ settings:
 - **List:** the checks first (read-only, change them in System Settings), then one panel per group in catalog order, with expert and optional entries below a dashed divider. Two columns from 124 terminal columns on, so the list rarely scrolls. The cursor starts on the first setting that can change.
 - **Buttons and keys:** preset (`p`), Apply (`a`), Revert (`r`), Restore backup (`b`). Apply and Revert act on the selection, or on the setting under the cursor if nothing is selected. Every button shows its key and can be clicked.
 - **Detail view** (`enter`): description, status, facts (tier, group, impact, admin, macOS range), the check command with its output, the apply and revert commands, and the sources as clickable links.
-- **Running changes:** one sudo prompt when a setting needs admin rights, kept alive for the session; then one setting after another with progress above the footer. Tabs can't be switched until the run is done. The outcome stays there until the next key or click; a dialog lists any failures.
+- **Running changes:** one sudo login when a setting needs admin rights, kept alive for the session; then one setting after another with progress above the footer. Tabs can't be switched until the run is done. The outcome stays there until the next key or click; a dialog lists any failures.
 - **Tweaks tab:** the same screen for the `tier: tweak` entries; both tabs share the undo journal and the sudo session.
+- **Admin helper:** sudo ties its cached login to the terminal and to the session that logged in, so a fresh pseudo-terminal per command would ask every time. On the first change that needs admin rights (and no sudo login exists yet), blumac starts itself as a helper (hidden first argument `__blumac-admin-helper`) in a pseudo-terminal it owns, as the leader of a new session. The helper runs `sudo -v` there: macOS shows the Touch ID dialog, or sudo asks for the password, and blumac shows the same masked password dialog as the Apps tab and types the answer into sudo's prompt (wrong password: try again; esc or three wrong passwords: nothing is changed). Admin checks, changes and the keep-alive then go to the helper as argv over a private socket pair (never through the terminal); it runs each with `sudo -n --` as its own child, with empty stdin, and returns stdout, stderr and the exit status. A request carries its deadline, so the helper ends a command blumac gave up on. The helper ends when blumac quits (the socket and the terminal close). Without a helper, admin commands run with `sudo -n` in blumac's own terminal as before: they never prompt and fail if there is no login. Nothing is written to disk; no sudoers change, no askpass.
 
 ### Seed content
 The catalog started from 47 settings of the author's earlier private prototype. Each was reviewed against principle 1, the [drduh guide](https://github.com/drduh/macOS-Security-and-Privacy-Guide), the [NIST macOS Security Compliance Project](https://github.com/usnistgov/macos_security) (`tahoe` rules) and [sunknudsen's archived guides](https://github.com/sunknudsen/guides/tree/main/archive), and its check was tested on macOS 27:

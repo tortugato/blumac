@@ -35,9 +35,19 @@ func Run(ctx context.Context, command Command) Result {
 	argv := append([]string{"/usr/bin/env", "-i"}, environment(command)...)
 	argv = append(argv, "/bin/sh", "-ec", command.Script)
 	if command.AsAdmin {
-		argv = privilege.Wrap(argv)
+		return execAsAdmin(ctx, argv)
 	}
 	return Exec(ctx, argv)
+}
+
+// execAsAdmin runs argv as root with blumac's sudo login (the admin helper's), or with
+// sudo -n in blumac's terminal when there is no helper. It never prompts.
+func execAsAdmin(ctx context.Context, argv []string) Result {
+	output, ok := privilege.Run(ctx, argv)
+	if !ok {
+		return Exec(ctx, privilege.Wrap(argv))
+	}
+	return Result{Output: strings.TrimSpace(output.Stdout), Stderr: strings.TrimSpace(output.Stderr), Err: output.Err}
 }
 
 // Exec runs argv with empty stdin and returns its trimmed output.

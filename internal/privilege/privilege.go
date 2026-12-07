@@ -1,5 +1,6 @@
-// Package privilege manages the sudo session: one password prompt,
-// kept alive while blumac runs.
+// Package privilege manages admin rights: one sudo login for the settings tabs, kept
+// alive while blumac runs. The login happens in a helper process on a pseudo-terminal
+// that blumac owns, so sudo asks for Touch ID or the password while blumac keeps the screen.
 package privilege
 
 import (
@@ -8,27 +9,22 @@ import (
 	"time"
 )
 
-const (
-	sudoPath          = "/usr/bin/sudo"
-	keepAliveInterval = time.Minute // sudo's default timeout is 5 minutes
-)
+// sudoPath is sudo; tests use a stand-in.
+var sudoPath = "/usr/bin/sudo"
 
-// prompt explains why sudo asks; %u is the user name.
-const prompt = "blumac needs admin rights for these changes.\nPassword for %u: "
+// keepAliveInterval refreshes the login well within sudo's default timeout of 5 minutes.
+const keepAliveInterval = time.Minute
 
-// Authenticate returns the command that asks for the admin password.
-// Run it in the foreground (e.g. tea.ExecProcess); Touch ID works if it is
-// enabled for sudo.
-func Authenticate() *exec.Cmd {
-	return exec.Command(sudoPath, "-v", "-p", prompt)
-}
-
-// Active reports whether a sudo session exists, without prompting.
+// Active reports whether a sudo login exists, without prompting: the helper's, or else
+// one from the terminal blumac runs in.
 func Active(ctx context.Context) bool {
+	if h := current(); h != nil {
+		return h.ask(ctx, request{Op: opRefresh}) == nil
+	}
 	return exec.CommandContext(ctx, sudoPath, "-n", "-v").Run() == nil
 }
 
-// KeepAlive refreshes the sudo session every minute until ctx is done.
+// KeepAlive refreshes the sudo login every minute until ctx is done.
 func KeepAlive(ctx context.Context) {
 	ticker := time.NewTicker(keepAliveInterval)
 	defer ticker.Stop()
@@ -37,13 +33,13 @@ func KeepAlive(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
-			_ = exec.CommandContext(ctx, sudoPath, "-n", "-v").Run()
+			Active(ctx)
 		}
 	}
 }
 
 // Wrap returns argv prefixed so that it runs as root without prompting;
-// it fails instead if there is no sudo session.
+// it fails instead if there is no sudo login.
 func Wrap(argv []string) []string {
 	return append([]string{sudoPath, "-n", "--"}, argv...)
 }

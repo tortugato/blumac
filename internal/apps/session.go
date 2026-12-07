@@ -4,23 +4,16 @@ import (
 	"context"
 	"os"
 	"os/exec"
-	"strings"
 	"syscall"
 	"time"
 
+	"github.com/tortugato/blumac/internal/privilege"
+	"github.com/tortugato/blumac/internal/pty"
 	"github.com/tortugato/blumac/internal/shell"
 )
 
-const (
-	// sudoPrompt is what sudo asks on macOS; brew passes no SUDO_PROMPT through to change it.
-	sudoPrompt = "Password:"
-	// sudoRetry is what sudo says after a wrong password, before it asks again.
-	sudoRetry = "Sorry, try again."
-	// maxSessionOutput bounds the output kept for the error message.
-	maxSessionOutput = 64 << 10
-	// exitGrace is how long output is still read after brew exits.
-	exitGrace = 500 * time.Millisecond
-)
+// exitGrace is how long output is still read after brew exits.
+const exitGrace = 500 * time.Millisecond
 
 // Session is brew running in a pseudo-terminal that blumac owns. sudo sees a terminal
 // there, so it asks for Touch ID (the system dialog) or the password, while blumac keeps
@@ -31,19 +24,15 @@ type Session struct {
 	cmd    *exec.Cmd
 }
 
-// SessionEvent is one thing that happened in a session.
-type SessionEvent struct {
-	Line   string // the line brew is printing now, for progress
-	Prompt bool   // sudo asks for the password: answer with Answer
-	Retry  bool   // the password before was wrong
-	Done   bool
-	Err    error // with Done: why brew failed, or nil
-}
+// SessionEvent is one thing that happened in a session: brew's current line, sudo's
+// prompt (answer with Answer), or the end. brew passes no SUDO_PROMPT through, so sudo
+// asks with its usual prompt.
+type SessionEvent = privilege.Event
 
 // Start runs brew with args in a new pseudo-terminal. Unlike Run, sudo may ask: brew
 // clears any cached sudo login before steps that need admin rights, so it always asks.
 func (brew Brew) Start(ctx context.Context, args ...string) (*Session, error) {
-	master, terminal, err := openPty()
+	master, terminal, err := pty.Open()
 	if err != nil {
 		return nil, err
 	}
@@ -65,8 +54,7 @@ func (brew Brew) Start(ctx context.Context, args ...string) (*Session, error) {
 
 // Answer types the password into sudo's prompt.
 func (session *Session) Answer(password string) error {
-	_, err := session.master.Write([]byte(password + "\r"))
-	return err
+	return privilege.TypePassword(session.master, password)
 }
 
 // Stop ends brew, e.g. when the user cancels the password prompt.
@@ -82,7 +70,7 @@ func (session *Session) watch(events chan<- SessionEvent) {
 	chunks := session.readChunks()
 	exited := make(chan error, 1)
 	go func() { exited <- session.cmd.Wait() }()
-	var reader outputReader
+	var reader privilege.OutputReader
 	var waitErr error
 	var grace <-chan time.Time
 	for chunks != nil {
@@ -92,7 +80,7 @@ func (session *Session) watch(events chan<- SessionEvent) {
 				chunks = nil
 				continue
 			}
-			for _, event := range reader.add(text) {
+			for _, event := range reader.Add(text) {
 				events <- event
 			}
 		case waitErr = <-exited:
@@ -106,7 +94,7 @@ func (session *Session) watch(events chan<- SessionEvent) {
 		waitErr = <-exited
 	}
 	_ = session.master.Close()
-	events <- SessionEvent{Done: true, Err: commandError(shell.Result{Stderr: reader.output.String(), Err: waitErr})}
+	events <- SessionEvent{Done: true, Err: commandError(shell.Result{Stderr: reader.Output(), Err: waitErr})}
 }
 
 // readChunks reads the terminal until it is closed or no process holds it any more.
@@ -126,40 +114,4 @@ func (session *Session) readChunks() <-chan string {
 		}
 	}()
 	return chunks
-}
-
-// outputReader turns what brew prints into events: the current line and sudo's prompts.
-type outputReader struct {
-	output  strings.Builder // everything printed, for the error message
-	pending string          // the line being printed, not ended yet
-	retry   bool            // the last full line was sudo's "Sorry, try again."
-}
-
-func (reader *outputReader) add(text string) []SessionEvent {
-	if reader.output.Len() < maxSessionOutput {
-		reader.output.WriteString(strings.ReplaceAll(text, "\r\n", "\n"))
-	}
-	var events []SessionEvent
-	lines := strings.Split(reader.pending+text, "\n")
-	reader.pending = lines[len(lines)-1]
-	for _, line := range lines[:len(lines)-1] {
-		if line = currentText(line); line != "" {
-			reader.retry = line == sudoRetry
-			events = append(events, SessionEvent{Line: line})
-		}
-	}
-	if strings.HasSuffix(strings.TrimSpace(reader.pending), sudoPrompt) {
-		events = append(events, SessionEvent{Prompt: true, Retry: reader.retry})
-		reader.pending, reader.retry = "", false
-	}
-	return events
-}
-
-// currentText is what a terminal shows for a line: progress bars rewrite it after "\r".
-func currentText(line string) string {
-	line = strings.TrimRight(line, "\r")
-	if i := strings.LastIndex(line, "\r"); i >= 0 {
-		line = line[i+1:]
-	}
-	return strings.TrimSpace(line)
 }

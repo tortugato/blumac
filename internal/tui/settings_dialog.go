@@ -61,6 +61,11 @@ func (s settingsScreen) dialogAction(key string) (screen, tea.Cmd) {
 		if key != "enter" && key != "esc" {
 			return s, nil
 		}
+	case passwordDialog:
+		if key == "enter" || key == "esc" {
+			return s.answerPassword(key)
+		}
+		return s, nil
 	}
 	if key == "esc" || d.kind == summaryDialog {
 		s.dialog = nil

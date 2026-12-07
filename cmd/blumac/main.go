@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/tortugato/blumac/internal/privilege"
 	"github.com/tortugato/blumac/internal/tui"
 )
 
@@ -13,6 +14,10 @@ import (
 var version = "dev"
 
 func main() {
+	// blumac started by itself to hold the sudo login: see privilege.ServeHelper.
+	if len(os.Args) == 2 && os.Args[1] == privilege.HelperArg {
+		os.Exit(privilege.ServeHelper())
+	}
 	showVersion := flag.Bool("version", false, "print the version and exit")
 	dryRun := flag.Bool("dry-run", false, "check settings, but never change anything")
 	flag.Parse()
