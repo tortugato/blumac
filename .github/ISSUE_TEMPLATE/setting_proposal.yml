@@ -1,11 +1,11 @@
-name: Setting proposal
-description: Suggest a security or privacy setting for the catalog
+name: Setting or tweak proposal
+description: Suggest a security or privacy setting, or a tweak (Dock, Finder, desktop …), for the catalog
 labels: ["setting-proposal"]
 body:
   - type: markdown
     attributes:
       value: |
-        blumac follows **Security > Privacy > Convenience**. A setting that lowers security can't be accepted.
+        blumac follows **Security > Privacy > Convenience**. A setting or tweak that lowers security can't be accepted.
   - type: input
     id: title
     attributes:
@@ -24,7 +24,7 @@ body:
     id: tier
     attributes:
       label: Suggested tier
-      options: [recommended, expert, check-only]
+      options: [recommended, expert, check-only, tweak]
     validations:
       required: true
   - type: textarea
