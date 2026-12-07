@@ -133,31 +133,18 @@ func (s settingsScreen) applyDialog(queue []int) *dialog {
 // revertDialog confirms reverting the queue. Settings without a record are listed
 // apart: only "Turn off anyway" changes them, after a warning.
 func (s settingsScreen) revertDialog(queue []int) *dialog {
-	d := &dialog{kind: confirmRevertDialog, title: "Revert " + settingCount(len(queue)), queue: queue, body: s.titles(queue)}
 	unrecorded := s.unrecorded()
-	if len(queue) == 0 {
-		d.title, d.body = "Turn off "+settingCount(len(unrecorded)), nil
-	}
-	var unknown []string
-	for _, i := range queue {
-		if _, ok := s.engine.Undo.Get(s.settings[i].ID); !ok {
-			unknown = append(unknown, s.settings[i].Title)
-		}
-	}
+	d := &dialog{kind: confirmRevertDialog, title: "Revert " + settingCount(len(queue)), queue: queue, body: s.titles(queue)}
 	switch {
-	case len(unknown) == len(queue):
-		d.body = append(d.body, "", "There is no record from this session or a backup, so these go back to the macOS default.")
-	case len(unknown) > 0:
-		d.body = append(d.body, "", "No record from this session or a backup for these, so they go back to the macOS default:")
-		d.body = append(d.body, bullets(unknown)...)
+	case len(queue) == 0:
+		d.title, d.body = "Turn off "+settingCount(len(unrecorded)), s.titles(unrecorded)
+	case len(unrecorded) > 0:
+		d.body = append(d.body, "", "No backup, so Revert skips:")
+		d.body = append(d.body, s.titles(unrecorded)...)
 	}
 	if len(unrecorded) > 0 {
 		d.turnOff = s.changeQueue(turnOffChange)
-		d.body = append(d.body, "", "No record of the state before blumac changed these, so Revert leaves them "+
-			"alone (load a backup with b to bring that state back):")
-		d.body = append(d.body, s.titles(unrecorded)...)
-		d.body = append(d.body, "", noticeStyle.Render("⚠ Turn off anyway")+" sends them to the macOS default instead. "+
-			"That removes their protection, even if it was there before blumac: e.g. the SSH server or guest login turns on.")
+		d.body = append(d.body, "", noticeStyle.Render("⚠ No backup:")+" Turn off anyway sets these to the macOS default, which can be less secure.")
 	}
 	if note := s.adminNote(append(slices.Clone(queue), unrecorded...)); note != "" {
 		d.body = append(d.body, "", note)
