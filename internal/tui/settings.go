@@ -31,11 +31,9 @@ type settingsScreen struct {
 	statuses     []settings.Status
 	engine       settings.Engine
 	selection    selection
-	cursor       int  // index into settings
+	panelList         // the list; its cursor is an index into settings
 	showDetail   bool // the detail view of the setting under the cursor is open
-	list         scroller
 	detail       scroller
-	width        int
 	notice       string  // hint above the footer, until the next key or click
 	result       string  // outcome of the last run above the footer, until the next key or click
 	resultFailed bool    // a change of the last run failed
@@ -60,7 +58,7 @@ func newSettingsScreen(session context.Context, tab settingsTab, catalog []setti
 		settings:     sorted,
 		statuses:     make([]settings.Status, len(sorted)), // all start as Checking
 		engine:       engine,
-		cursor:       firstChangeable(sorted),
+		panelList:    panelList{cursor: firstChangeable(sorted)},
 		session:      session,
 		keepingAlive: keepingAlive,
 	}
@@ -124,11 +122,7 @@ func (s settingsScreen) Help() string {
 	case s.showDetail:
 		return "↑↓ scroll · space select · esc back"
 	}
-	move := "↑↓ move"
-	if s.columnCount() == 2 {
-		move = "↑↓←→ move"
-	}
-	return move + " · space select · enter details" // the buttons show their own keys
+	return s.moveHelp() + " · space select · enter details" // the buttons show their own keys
 }
 
 // Init runs all status checks in the background, a few at a time.
@@ -180,7 +174,7 @@ func (s settingsScreen) Update(msg tea.Msg) (screen, tea.Cmd) {
 }
 
 func (s settingsScreen) View() string {
-	content := s.list.view(s.lineTexts(s.listLines()))
+	content := s.view(s.listLines())
 	switch {
 	case s.dialog != nil:
 		content = s.dialog.view(s.width)
@@ -239,7 +233,7 @@ func (s settingsScreen) handleKey(key string) (screen, tea.Cmd) {
 		if s.showDetail {
 			s.detail = s.detail.scrollBy(s.detail.keyStep(key), len(s.detailLines()))
 		} else {
-			s = s.navigate(key)
+			s.panelList = s.navigate(key, len(s.settings), s.listLines())
 		}
 	}
 	return s, nil

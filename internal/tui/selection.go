@@ -66,16 +66,25 @@ func (sel selection) toggle(all []settings.Setting, statuses []settings.Status, 
 	if !selectable(all[index], statuses[index]) {
 		return sel
 	}
+	var selected []string
+	for i, setting := range all {
+		if sel.has(setting, statuses[i]) {
+			selected = append(selected, setting.ID)
+		}
+	}
+	return sel.toggleID(all[index].ID, selected)
+}
+
+// toggleID selects or unselects one item by its ID. selected are the IDs selected now:
+// they become the custom selection when a preset was active.
+func (sel selection) toggleID(id string, selected []string) selection {
 	custom := maps.Clone(sel.custom)
 	if sel.preset != presetCustom {
 		custom = map[string]bool{}
-		for i, setting := range all {
-			if sel.has(setting, statuses[i]) {
-				custom[setting.ID] = true
-			}
+		for _, selectedID := range selected {
+			custom[selectedID] = true
 		}
 	}
-	id := all[index].ID
 	if custom[id] {
 		delete(custom, id)
 	} else {

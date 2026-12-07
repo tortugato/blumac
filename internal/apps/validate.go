@@ -1,6 +1,10 @@
 package apps
 
-import "github.com/tortugato/blumac/catalog"
+import (
+	"strings"
+
+	"github.com/tortugato/blumac/catalog"
+)
 
 // Validate checks every entry against the catalog rules and returns all problems found.
 func Validate(apps []App) error {
@@ -22,5 +26,9 @@ func validateApp(app App, entry string, problems *catalog.Problems) {
 	problems.RequireHTTPS(entry, "homepage", app.Homepage)
 	if (app.Cask == "") == (app.Formula == "") {
 		problems.Add(entry, "needs exactly one of cask or formula")
+	}
+	// A "/" names a third-party tap; only Homebrew's own, reviewed repositories are allowed.
+	if strings.Contains(app.Package(), "/") {
+		problems.Add(entry, "%q must come from Homebrew's own repositories, not a tap", app.Package())
 	}
 }

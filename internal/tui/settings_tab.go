@@ -46,7 +46,11 @@ type ownedMsg struct {
 
 // owned tags the message of cmd with this tab as its owner.
 func (s settingsScreen) owned(cmd func() tea.Msg) tea.Cmd {
-	owner := s.tab.title
+	return ownedBy(s.tab.title, cmd)
+}
+
+// ownedBy tags the message of cmd with the tab that started it.
+func ownedBy(owner string, cmd func() tea.Msg) tea.Cmd {
 	return func() tea.Msg { return ownedMsg{owner: owner, msg: cmd()} }
 }
 

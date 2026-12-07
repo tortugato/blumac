@@ -62,9 +62,9 @@ func (s settingsScreen) detailLines() []string {
 	return append(lines, labelled("Sources", links(setting.References, width-labelWidth))...)
 }
 
-func (s settingsScreen) contentWidth() int {
-	if s.width > 0 {
-		return s.width
+func (p panelList) contentWidth() int {
+	if p.width > 0 {
+		return p.width
 	}
 	return fallbackWidth
 }
@@ -200,8 +200,13 @@ func cardHeading(name, note string) string {
 
 // card draws a rounded box across the content width around a heading and its body.
 func (s settingsScreen) card(heading string, body []string) []string {
+	return card(heading, body, s.contentWidth())
+}
+
+// card draws a rounded box of the given width around a heading and its body.
+func card(heading string, body []string, width int) []string {
 	content := strings.Join(append([]string{heading}, body...), "\n")
-	return strings.Split(cardStyle.Width(s.contentWidth()).Render(content), "\n")
+	return strings.Split(cardStyle.Width(width).Render(content), "\n")
 }
 
 // labelled puts a bold label in front of the first line and aligns the others with it.

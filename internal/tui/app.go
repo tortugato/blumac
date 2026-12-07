@@ -11,6 +11,7 @@ import (
 	"charm.land/lipgloss/v2"
 
 	"github.com/tortugato/blumac/catalog"
+	"github.com/tortugato/blumac/internal/apps"
 	"github.com/tortugato/blumac/internal/settings"
 	"github.com/tortugato/blumac/internal/undo"
 )
@@ -35,6 +36,10 @@ func Run(options Options) error {
 	if err != nil {
 		return err
 	}
+	appsCatalog, err := apps.Load(catalog.Apps)
+	if err != nil {
+		return err
+	}
 	// The session ends when blumac quits, which stops running checks and the sudo keep-alive.
 	session, cancel := context.WithCancel(context.Background())
 	defer cancel()
@@ -47,7 +52,7 @@ func Run(options Options) error {
 	tabs := []screen{
 		newSettingsScreen(session, securityTab, settingsCatalog, engine, keepingAlive),
 		newSettingsScreen(session, tweaksTab, settingsCatalog, engine, keepingAlive),
-		newAppsScreen(),
+		newAppsScreen(session, appsCatalog),
 	}
 	_, err = tea.NewProgram(newApp(options, tabs)).Run()
 	return err

@@ -37,7 +37,12 @@ func Run(ctx context.Context, command Command) Result {
 	if command.AsAdmin {
 		argv = privilege.Wrap(argv)
 	}
-	cmd := exec.CommandContext(ctx, argv[0], argv[1:]...) // #nosec G204 -- scripts come from the embedded catalog
+	return Exec(ctx, argv)
+}
+
+// Exec runs argv with empty stdin and returns its trimmed output.
+func Exec(ctx context.Context, argv []string) Result {
+	cmd := exec.CommandContext(ctx, argv[0], argv[1:]...) // #nosec G204 -- commands come from the embedded catalogs
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
