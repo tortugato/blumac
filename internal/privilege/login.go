@@ -25,6 +25,7 @@ func Authenticate(ctx context.Context) (*Login, error) {
 // login runs sudo -v and passes its prompts on until it ends.
 func (h *helper) login(ctx context.Context, events chan<- Event) {
 	defer close(events)
+	h.dropStalePrompts()
 	done := make(chan error, 1)
 	go func() { done <- h.ask(ctx, request{Op: opLogin}) }()
 	for {
@@ -33,6 +34,18 @@ func (h *helper) login(ctx context.Context, events chan<- Event) {
 			events <- event
 		case err := <-done:
 			events <- Event{Done: true, Err: err}
+			return
+		}
+	}
+}
+
+// dropStalePrompts discards prompts seen while no login ran, so a dialog only opens
+// when this login's sudo asks.
+func (h *helper) dropStalePrompts() {
+	for {
+		select {
+		case <-h.prompts:
+		default:
 			return
 		}
 	}

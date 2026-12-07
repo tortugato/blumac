@@ -12,6 +12,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/tortugato/blumac/internal/privilege"
+	"github.com/tortugato/blumac/internal/pty"
 	"github.com/tortugato/blumac/internal/settings"
 	"github.com/tortugato/blumac/internal/undo"
 )
@@ -204,8 +205,9 @@ func (s settingsScreen) needsAdmin(queue []int) bool {
 // bulletMark starts a list item in a dialog; wrapped lines line up under its text.
 var bulletMark = "  " + cursorStyle.Render("•") + " "
 
+// bullet is one list item; text from other programs (errors, file names) is made plain.
 func bullet(text string) string {
-	return bulletMark + text
+	return bulletMark + pty.Plain(text)
 }
 
 func bullets(texts []string) []string {
@@ -463,7 +465,7 @@ func failureDialog(failed, unverified []string) *dialog {
 
 // errorText explains an error in one line, without the setting ID prefix of the engine.
 func errorText(err error) string {
-	for _, known := range []error{settings.ErrNeedsAdmin, settings.ErrUnsupported, settings.ErrStillApplied} {
+	for _, known := range []error{settings.ErrNeedsAdmin, settings.ErrUnsupported, settings.ErrStillApplied, settings.ErrNoRecord} {
 		if errors.Is(err, known) {
 			return known.Error()
 		}

@@ -3,6 +3,8 @@ package privilege
 import (
 	"io"
 	"strings"
+
+	"github.com/tortugato/blumac/internal/pty"
 )
 
 const (
@@ -34,13 +36,13 @@ type OutputReader struct {
 // Add reads the next chunk of output.
 func (reader *OutputReader) Add(text string) []Event {
 	if reader.output.Len() < maxOutput {
-		reader.output.WriteString(strings.ReplaceAll(text, "\r\n", "\n"))
+		reader.output.WriteString(pty.Plain(strings.ReplaceAll(text, "\r\n", "\n")))
 	}
 	var events []Event
 	lines := strings.Split(reader.pending+text, "\n")
 	reader.pending = lines[len(lines)-1]
 	for _, line := range lines[:len(lines)-1] {
-		if line = currentText(line); line != "" {
+		if line = strings.TrimSpace(pty.Plain(currentText(line))); line != "" {
 			reader.retry = line == sudoRetry
 			events = append(events, Event{Line: line})
 		}

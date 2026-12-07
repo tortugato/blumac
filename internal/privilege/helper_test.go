@@ -153,6 +153,29 @@ func TestCurrentText(t *testing.T) {
 	}
 }
 
+// What a program prints reaches the screen without terminal escapes.
+func TestOutputReaderPlain(t *testing.T) {
+	var reader OutputReader
+	events := reader.Add("\x1b]8;;https://evil.example\x1b\\==> Installing\x1b]8;;\x1b\\ \x1b[31mlulu\x1b[0m\n")
+	if len(events) != 1 || events[0].Line != "==> Installing lulu" {
+		t.Errorf("events %+v, want one line %q", events, "==> Installing lulu")
+	}
+	if got := reader.Output(); got != "==> Installing lulu\n" {
+		t.Errorf("output %q, want it without escapes", got)
+	}
+}
+
+// A prompt seen while no login ran must not open the next login's password dialog.
+func TestDropStalePrompts(t *testing.T) {
+	h := &helper{prompts: make(chan Event, 4)}
+	h.prompts <- Event{Prompt: true}
+	h.prompts <- Event{Prompt: true}
+	h.dropStalePrompts()
+	if len(h.prompts) != 0 {
+		t.Errorf("%d stale prompts left", len(h.prompts))
+	}
+}
+
 func TestReplyErr(t *testing.T) {
 	tests := []struct {
 		reply reply

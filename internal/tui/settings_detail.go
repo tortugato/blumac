@@ -6,6 +6,7 @@ import (
 
 	"charm.land/lipgloss/v2"
 
+	"github.com/tortugato/blumac/internal/pty"
 	"github.com/tortugato/blumac/internal/settings"
 )
 
@@ -163,7 +164,7 @@ func checkResults(status settings.Status, width int) []string {
 		if result.value == "" {
 			continue
 		}
-		for i, line := range wrapText(result.value, width-resultWidth) {
+		for i, line := range wrapText(pty.Plain(result.value), width-resultWidth) {
 			label := strings.Repeat(" ", resultWidth)
 			if i == 0 {
 				label = lipgloss.NewStyle().Width(resultWidth).Render(result.label)

@@ -7,12 +7,14 @@ import (
 	"errors"
 	"os"
 	"os/exec"
+	"syscall"
 )
 
 // ServeHelper is the helper process: it runs blumac's sudo commands one after another
 // until blumac closes the connection, and returns the exit code. Its controlling terminal
 // is blumac's pseudo-terminal, where sudo keeps the login.
 func ServeHelper() int {
+	syscall.CloseOnExec(helperFD) // sudo and the root commands never inherit the socket to blumac
 	conn := os.NewFile(helperFD, "blumac")
 	decoder, encoder := json.NewDecoder(conn), json.NewEncoder(conn)
 	for {
