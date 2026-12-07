@@ -24,9 +24,12 @@ Until v1.0, work is committed directly to `develop` in larger commits that each 
 - Check titles that follow the state (*FileVault is on* / *off*)
 - Tweaks tab: Dock, Finder view, desktop and dialog tweaks and Touch ID for sudo (`tier: tweak`), selected only by hand
 
-## Phase 4 – Apps
-- `catalog/apps.yaml` with about 50 curated apps
-- Homebrew detection and bootstrap (with `brew analytics off`), install status, installing several apps at once with progress
+## Phase 4 – Apps ✅
+- `catalog/apps.yaml` with 87 curated apps in 12 categories, only from Homebrew's own repositories
+- Apps tab: install status, presets None / Recommended, detail view with brew commands and links
+- Install and uninstall with progress; uninstall with `--zap` and leftovers from `~/Library` moved to the Trash after confirming
+- Get Homebrew: official installer pinned to a commit and SHA-256, then `brew analytics off`
+- Privacy score 1–5 from four checkable facts per app
 
 ## Phase 4.5 – Temporary Full Disk Access
 - Settings of sandboxed apps (Safari hardening, Mail remote content, TextEdit) need Full Disk Access for the terminal; entries get `requires_full_disk_access: true`

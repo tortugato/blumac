@@ -1,6 +1,8 @@
 package tui
 
 import (
+	"strings"
+
 	tea "charm.land/bubbletea/v2"
 )
 
@@ -8,6 +10,7 @@ import (
 type textField struct {
 	value   string
 	editing bool
+	masked  bool // a password: shown as dots
 }
 
 // update edits the value: typed and pasted text is added, backspace removes
@@ -33,8 +36,12 @@ func (f textField) update(msg tea.Msg) textField {
 
 // view shows the value, with a cursor while editing.
 func (f textField) view() string {
-	if f.editing {
-		return f.value + cursorStyle.Render("▏")
+	value := f.value
+	if f.masked {
+		value = strings.Repeat("•", len([]rune(value)))
 	}
-	return f.value
+	if f.editing {
+		return value + cursorStyle.Render("▏")
+	}
+	return value
 }

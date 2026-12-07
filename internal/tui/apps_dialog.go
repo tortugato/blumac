@@ -36,7 +36,8 @@ func (s appsScreen) actionDialog(action appAction, queue []int) *dialog {
 			"Then blumac looks for other leftovers in ~/Library and shows them before it moves anything to the Trash.")
 	}
 	if s.needsAdmin(action, queue) && !s.dryRun {
-		d.body = append(d.body, "", "Some of these run steps with admin rights: blumac asks for your password (or Touch ID) once.")
+		d.body = append(d.body, "", "Some of these need admin rights: blumac installs them together first, and macOS asks once "+
+			"for Touch ID or your password.")
 	}
 	if s.dryRun {
 		verb = "Check"
@@ -110,10 +111,34 @@ func paragraph(body []string) []string {
 	return append(body, "")
 }
 
+// passwordPrompt asks for the admin password when sudo wants it and Touch ID was not used.
+func passwordPrompt(retry bool) *dialog {
+	d := &dialog{kind: passwordDialog, title: "Admin password", body: []string{
+		"Homebrew needs admin rights for this step. Enter the password of your Mac account; " +
+			"blumac passes it straight to sudo and does not keep it.",
+	}}
+	if retry {
+		d.body = append(d.body, "", notAppliedStyle.Render("Wrong password, try again."))
+	}
+	d.field, d.label = &textField{editing: true, masked: true}, "Password"
+	d.buttons = dialogButtons(button{label: "OK", key: "enter"}, button{label: "Cancel", key: "esc"})
+	return d
+}
+
+// dialogInput passes typed or pasted text to the password field.
+func (s appsScreen) dialogInput(msg tea.Msg) appsScreen {
+	if s.dialog != nil && s.dialog.field != nil && s.dialog.field.editing {
+		s.dialog = s.dialog.withField(s.dialog.field.update(msg))
+	}
+	return s
+}
+
 // dialogKey handles a key while a dialog is open.
 func (s appsScreen) dialogKey(key string) (appsScreen, tea.Cmd) {
 	d := s.dialog
 	switch {
+	case d.kind == passwordDialog && (key == "enter" || key == "esc"):
+		return s.answerPassword(key)
 	case d.kind == leftoversDialog && key == "enter" && !s.dryRun:
 		return s.moveLeftovers()
 	case d.kind == leftoversDialog && (key == "enter" || key == "esc"):

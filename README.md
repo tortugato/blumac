@@ -14,7 +14,7 @@
 ## What it will do
 - **Settings:** see the live security and privacy status of your Mac. Apply the *Recommended* or *Expert* preset, or choose settings yourself. Every change shows its exact command and can be undone.
 - **Tweaks:** tidy up the Dock, Finder and desktop (empty Dock, column view, no desktop icons) and use Touch ID for sudo. Picked by hand, in their own tab.
-- **Apps:** install a curated selection of about 50 apps through Homebrew, from security tools and private browsers to password managers and productivity apps.
+- **Apps:** install and remove a curated selection of 87 apps through Homebrew, from security tools and private browsers to password managers, messengers and developer tools. Every app shows a privacy score from 1 to 5, built from facts you can check.
 - **One command:** a single line in Terminal downloads, verifies and starts blumac.
 
 ## Principles
@@ -45,6 +45,25 @@ Both tabs work the same way; Tweaks starts with nothing selected, and its preset
 | `b` | restore from a backup file (`ctrl+o` opens the Finder file dialog) |
 
 Every button and row can also be clicked. Apply asks whether to save a backup first; the backup file is only written if you choose so.
+
+### Apps tab
+Lists the apps by category with their install status (✓ installed, ✓ installed without Homebrew, ○ not installed) and privacy score (▰▰▰▰▱). Nothing is selected at the start; the *Recommended* preset picks the security core (LuLu, BlockBlock, OverSight, KnockKnock, KeePassXC, Mullvad Browser) that is not installed yet.
+
+| Key | Action |
+|---|---|
+| `↑↓` `←→` (or `hjkl`) | move; `←→` switch columns on wide windows |
+| `space` | select or unselect an app |
+| `p` | next preset: None → Recommended |
+| `enter` / `esc` | open / close the detail view with privacy facts, brew commands and links |
+| `i` / `u` | install / uninstall the selection, or the app under the cursor if nothing is selected |
+| `h` | Get Homebrew, if it is missing |
+
+- **Install** updates Homebrew's package lists once, then installs one app after another. Apps that need admin rights install first, together, so macOS asks only once for Touch ID (or blumac for your password). Everything runs in the background; blumac never leaves the screen.
+- **Uninstall** runs `brew uninstall --zap`, which also removes the settings and data the package lists. If some of them are in folders macOS protects, blumac removes the app without `--zap` and leaves those files. blumac then looks in `~/Library` for leftovers named after the app or its bundle ID, shows them, and moves them to the Trash only if you confirm.
+- **Get Homebrew** runs Homebrew's official installer, pinned to one commit and checked against its SHA-256, in the terminal, then turns Homebrew's analytics off.
+- Only packages from Homebrew's own repositories are used, never third-party taps.
+
+**Privacy score:** every app starts at 1 and gets a point for each of: open source · no telemetry (or only if you agree) · your data stays on your Mac or is end-to-end encrypted · no account needed (or optional or anonymous). The facts come from the makers' privacy policies and docs; see [SPEC §6](docs/SPEC.md#6-apps-catalog).
 
 The catalogs live in [`catalog/`](catalog) and are embedded into the binary. CI checks them on every push.
 

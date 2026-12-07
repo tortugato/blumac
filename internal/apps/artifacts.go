@@ -41,8 +41,10 @@ func appTarget(artifact map[string]json.RawMessage) string {
 	return ""
 }
 
-// directivesNeedAdmin reports whether uninstall or zap steps run with sudo:
-// system services, package receipts, scripts marked sudo, or files outside the home folder.
+// directivesNeedAdmin reports whether uninstall or zap steps run with sudo: system services,
+// package receipts, kernel extensions, scripts marked sudo, deleted files (brew always deletes
+// with sudo) and folders outside the home folder. Trashed files don't count: brew moves them
+// to the Trash without sudo and only warns about any it can't move.
 func directivesNeedAdmin(raw json.RawMessage) bool {
 	var directives []map[string]json.RawMessage
 	if json.Unmarshal(raw, &directives) != nil {
@@ -67,7 +69,9 @@ func needsAdmin(key string, value json.RawMessage) bool {
 			Sudo bool `json:"sudo"`
 		}
 		return json.Unmarshal(value, &script) == nil && script.Sudo
-	case "delete", "trash", "rmdir":
+	case "delete":
+		return len(stringList(value)) > 0
+	case "rmdir":
 		for _, path := range stringList(value) {
 			if strings.HasPrefix(path, "/") {
 				return true

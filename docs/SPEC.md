@@ -111,18 +111,43 @@ The catalog started from 47 settings of the author's earlier private prototype. 
 - **New:** firewall stealth mode, wake for network access, generic computer name, CUPS job history, Lockdown Mode, standard account, stored password hint (the last three check-only).
 
 ## 6. Apps catalog
-About 50 apps in roughly 10 categories: Browsers, Security & Monitoring, Passwords, VPN & Network, Messaging, Mail & Calendar, Notes & Productivity, Developer, Utilities, Media.
+87 apps in 12 categories: Browsers, Security & Monitoring, Passwords & 2FA, VPN & Network, Messaging, Mail & Calendar, Notes & Productivity, Developer, AI, Files & Sync, Utilities, Media. Categories appear in the order of their first entry.
 ```yaml
 - id: lulu
   name: LuLu
   cask: lulu                         # or: formula: …
   category: Security & Monitoring
-  recommended: true
+  recommended: true                  # part of the Recommended preset
   description: Free, open-source outbound firewall by Objective-See.
   privacy_note: No telemetry.
+  privacy: {open_source: true, telemetry: none, data: local, account: none}
   homepage: https://objective-see.org/products/lulu.html
 ```
-The Apps screen shows install status, lets you pick several apps and install them in one Homebrew run, and offers to install Homebrew itself if it's missing.
+Rules, checked by validation in CI:
+- every field except `recommended` is required; exactly one of `cask` or `formula`;
+- packages come only from Homebrew's own repositories (homebrew/cask, homebrew/core); a name with `/` (a third-party tap) is rejected;
+- every privacy fact is required and must be one of the values below.
+
+### Privacy score
+The score runs from 1 to 5: every app starts at 1 (so the lowest score still reads as a score), and each good fact adds 1. The facts are checkable from the maker's privacy policy, docs or source code:
+
+| Fact | Values | Good |
+|---|---|---|
+| `open_source` | `true`, `false` (a closed app around an open core is `false`) | `true` |
+| `telemetry` | `none`, `opt-in`, `default` (on until you turn it off) | `none`, `opt-in` |
+| `data` | `none` (keeps no data of yours, e.g. a firewall or no-logs VPN), `local`, `e2ee`, `cloud` (readable by the maker) | all but `cloud` |
+| `account` | `none`, `optional`, `anonymous` (a random account number, no e-mail or phone), `required` | all but `required` |
+
+The list shows the score as a bar (▰▰▰▰▱): green from 4, yellow at 3, red below. The detail view lists the facts with ✓ and ✗. It is a privacy score, not a security rating: code quality and past vulnerabilities can't be judged fairly from a catalog.
+
+### Apps screen
+- **Status:** one `brew info --json=v2` call for all casks and one for all formulae (about 2 s), in a fixed environment (`env -i`, analytics and auto-update off). Apps found in `/Applications` or `~/Applications` that Homebrew did not install show as *installed without Homebrew* and are left alone.
+- **Admin rights:** read from the cask: a `pkg` or `installer` needs sudo to install; `launchctl`, `pkgutil`, `kext`, scripts with `sudo: true`, `delete` (brew always deletes with sudo) and `rmdir` outside the home folder need it to remove. `trash` does not: brew moves files to the Trash without sudo and only warns about any it can't move.
+- **Pseudo-terminal:** brew clears any cached sudo login before steps that need admin rights, and sudo asks (Touch ID or password) only on a terminal. So blumac runs every install and uninstall in a pseudo-terminal of its own: sudo asks there, macOS shows the Touch ID dialog, and blumac keeps the screen. If sudo asks for the password instead (Touch ID cancelled or not set up), blumac shows a password dialog and types the answer into sudo's prompt; the password is not stored, and echo is off, so it never appears in the output blumac reads. brew's current output line shows as progress.
+- **Install:** `brew update` once, then all apps that need admin rights in one `brew install` (one Touch ID prompt), then the others one after another. One call reports only whether all apps worked, so blumac then asks `brew info` which of them changed.
+- **Uninstall:** the app's bundle ID is read first, then `brew uninstall --zap` runs. If the zap reaches a folder macOS protects (e.g. Zoom's in `~/Library/Application Support/CloudDocs`), brew stops with a Full Disk Access error and keeps the cask listed, though the app is gone; blumac then runs `brew uninstall` once more without `--zap` for the casks brew still lists, and the protected files stay. Afterwards blumac lists entries in `~/Library` (Application Support, Caches, Containers, Group Containers, Preferences, Logs, Saved Application State, HTTPStorages, WebKit, LaunchAgents and others) whose name is the bundle ID, starts or ends with it, or is the app's name. A name that is itself the bundle ID of another app on the Mac (asked from Spotlight) is skipped, e.g. `com.brave.Browser.beta` when removing Brave. After you confirm the list, the entries go to the Trash with `/usr/bin/trash`, so they can be put back.
+- **Get Homebrew:** downloads the official `install.sh` from github.com/Homebrew/install at a pinned commit, checks its SHA-256 and runs it in the terminal with a minimal environment, then runs `brew analytics off`. A new installer version means updating the commit and checksum in `internal/apps/homebrew.go` after reading the diff.
+- **Dry run:** shows what would be installed or removed, including the leftovers, and changes nothing.
 
 ## 7. Distribution & trust
 - `curl -fsSL https://github.com/tortugato/blumac/releases/latest/download/install.sh | sh`

@@ -19,8 +19,9 @@ A setting is accepted only if it:
 Settings live in `catalog/settings/`, one file per group. Add a new entry to the file of its group; schema and conventions are in [SPEC §5](docs/SPEC.md#5-settings-catalog).
 
 ## Rules for apps
-- Must be available through Homebrew (`cask` or `formula`).
+- Must be available from Homebrew's own repositories (`cask` or `formula`); no third-party taps.
 - Prefer open-source or privacy-respecting apps. Note any telemetry honestly in `privacy_note`.
+- Fill in the four `privacy` facts (see [SPEC §6](docs/SPEC.md#privacy-score)) and link the privacy policy or docs you took them from in the PR.
 
 ## Workflow
 > **Before v1.0:** the codebase is changing fast and maintainers commit directly to `develop`. Ideas and proposals are very welcome as issues or Discussions. Please ask before starting a large PR.

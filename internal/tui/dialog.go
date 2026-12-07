@@ -23,6 +23,7 @@ const (
 	confirmUninstallDialog
 	leftoversDialog
 	getHomebrewDialog
+	passwordDialog
 )
 
 // dialog is a box in place of the list that asks the user before changes and reports after them.
@@ -70,7 +71,7 @@ func wrapBodyLine(line string, width int) []string {
 // fieldHint says how to edit the field; the restore dialog edits it from the start.
 func (d dialog) fieldHint() string {
 	switch {
-	case d.kind == restoreDialog:
+	case d.kind == restoreDialog || d.kind == passwordDialog:
 		return ""
 	case d.field.editing:
 		return renderHelp("enter done")

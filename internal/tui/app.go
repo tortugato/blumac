@@ -17,8 +17,11 @@ import (
 )
 
 // chromeHeight is the number of lines around the tab content:
-// padding (2), header, divider, a blank line, the message line and the footer.
-const chromeHeight = 2*verticalPadding + 5
+// padding (2), header, divider, a blank line, messageGap, the message line and the footer.
+const chromeHeight = 2*verticalPadding + 5 + messageGap
+
+// messageGap is the number of blank lines between the tab content and the message line.
+const messageGap = 2
 
 // Options are the command-line options of blumac.
 type Options struct {
@@ -48,11 +51,11 @@ func Run(options Options) error {
 		Undo:    undo.NewJournal(),
 		DryRun:  options.DryRun,
 	}
-	keepingAlive := new(bool) // one sudo keep-alive for all tabs
+	keepingAlive := new(bool) // one sudo keep-alive for the settings tabs
 	tabs := []screen{
 		newSettingsScreen(session, securityTab, settingsCatalog, engine, keepingAlive),
 		newSettingsScreen(session, tweaksTab, settingsCatalog, engine, keepingAlive),
-		newAppsScreen(session, appsCatalog, options.DryRun, keepingAlive),
+		newAppsScreen(session, appsCatalog, options.DryRun),
 	}
 	_, err = tea.NewProgram(newApp(options, tabs)).Run()
 	return err
@@ -202,7 +205,8 @@ func (a app) View() tea.View {
 	// Fill the tab to its full height, so the footer always sits at the bottom of the window.
 	tab := fit.Height(max(a.height-chromeHeight, 0)).Render(a.tabs[a.active].View())
 	content := lipgloss.JoinVertical(lipgloss.Left,
-		a.header(), a.divider(), "", tab, fit.Render(a.tabs[a.active].Message()), fit.Render(a.footer()))
+		a.header(), a.divider(), "", tab, strings.Repeat("\n", messageGap-1), // messageGap blank lines
+		fit.Render(a.tabs[a.active].Message()), fit.Render(a.footer()))
 	view := tea.NewView(appStyle.Render(content))
 	view.AltScreen = true
 	view.MouseMode = tea.MouseModeCellMotion

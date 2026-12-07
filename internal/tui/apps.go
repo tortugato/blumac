@@ -33,9 +33,8 @@ type appsScreen struct {
 	dialog       *dialog // open dialog in place of the list, or nil
 	run          *appRun // installs or removals in progress, or nil
 	dryRun       bool
-	// session ends when blumac quits; it bounds brew and the sudo keep-alive.
-	session      context.Context
-	keepingAlive *bool // the sudo session is kept alive; shared by all tabs
+	// session ends when blumac quits; it bounds brew.
+	session context.Context
 }
 
 // appStatusesMsg carries what brew knows about every app.
@@ -43,7 +42,7 @@ type appStatusesMsg struct {
 	statuses []apps.Status
 }
 
-func newAppsScreen(session context.Context, catalog []apps.App, dryRun bool, keepingAlive *bool) screen {
+func newAppsScreen(session context.Context, catalog []apps.App, dryRun bool) screen {
 	brew, hasBrew := apps.FindBrew()
 	statuses := make([]apps.Status, len(catalog)) // all start as Checking
 	if !hasBrew {
@@ -52,14 +51,13 @@ func newAppsScreen(session context.Context, catalog []apps.App, dryRun bool, kee
 		}
 	}
 	return appsScreen{
-		apps:         categoryOrder(catalog),
-		statuses:     statuses,
-		brew:         brew,
-		hasBrew:      hasBrew,
-		selection:    selection{preset: appPresets[0]},
-		dryRun:       dryRun,
-		session:      session,
-		keepingAlive: keepingAlive,
+		apps:      categoryOrder(catalog),
+		statuses:  statuses,
+		brew:      brew,
+		hasBrew:   hasBrew,
+		selection: selection{preset: appPresets[0]},
+		dryRun:    dryRun,
+		session:   session,
 	}
 }
 
@@ -119,8 +117,13 @@ func (s appsScreen) Update(msg tea.Msg) (screen, tea.Cmd) {
 		s.list = s.list.withHeight(msg.Height - contentTop)
 		s.detail = s.detail.withHeight(msg.Height - contentTop)
 		return s.moveCursor(0), nil // keep the cursor in view
+	case tea.PasteMsg:
+		return s.dialogInput(msg), nil
 	case tea.KeyPressMsg:
 		s.notice = ""
+		if s.dialog != nil && s.dialog.kind == passwordDialog && msg.String() != "enter" && msg.String() != "esc" {
+			return s.dialogInput(msg), nil
+		}
 		if s.dialog != nil {
 			return s.dialogKey(msg.String())
 		}

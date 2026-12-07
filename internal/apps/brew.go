@@ -29,10 +29,12 @@ func FindBrew() (Brew, bool) {
 // Path is where brew is installed.
 func (brew Brew) Path() string { return brew.path }
 
-// Run executes brew with args in a fixed environment and empty stdin.
+// Run executes brew with args in a fixed environment and empty stdin. brew asks sudo
+// with -A when SUDO_ASKPASS is set: if a step needs admin rights, sudo then fails
+// instead of prompting on the terminal, where the prompt would break the screen.
 func (brew Brew) Run(ctx context.Context, args ...string) shell.Result {
 	argv := append([]string{"/usr/bin/env", "-i"}, brew.environment()...)
-	argv = append(append(argv, brew.path), args...)
+	argv = append(append(argv, "SUDO_ASKPASS=/usr/bin/false", brew.path), args...)
 	return shell.Exec(ctx, argv)
 }
 
@@ -48,9 +50,6 @@ func (brew Brew) environment() []string {
 		"HOMEBREW_NO_ENV_HINTS=1",
 		"HOMEBREW_NO_COLOR=1",
 		"HOMEBREW_NO_EMOJI=1",
-		// brew asks sudo with -A when this is set: without a sudo session it then fails
-		// instead of prompting on the terminal, where the prompt would break the screen.
-		"SUDO_ASKPASS=/usr/bin/false",
 	}
 	return append(env, userEnvironment("HOME", "USER", "LOGNAME", "TMPDIR")...)
 }

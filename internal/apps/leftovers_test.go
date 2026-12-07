@@ -78,7 +78,9 @@ func TestCommandError(t *testing.T) {
 		want   string
 	}{
 		{shell.Result{}, ""},
-		{shell.Result{Stderr: "Warning: x\nError: Cask 'y' is unavailable\nmore", Err: failed}, "Cask 'y' is unavailable"},
+		{shell.Result{Stderr: "Warning: x\nError: Cask 'y' is unavailable", Err: failed}, "Cask 'y' is unavailable"},
+		{shell.Result{Stderr: "Error: Failure while executing; `sudo …` exited with 1. Here's the output:\nsudo: no askpass program\n\n", Err: failed},
+			"Failure while executing; `sudo …` exited with 1. Here's the output: sudo: no askpass program"},
 		{shell.Result{Stderr: "first\nlast line\n", Err: failed}, "last line"},
 		{shell.Result{Err: failed}, "exit status 1"},
 	}
@@ -96,5 +98,25 @@ func TestCommandError(t *testing.T) {
 func TestCheckInstaller(t *testing.T) {
 	if err := checkInstaller([]byte("#!/bin/bash\necho changed")); err == nil {
 		t.Error("checkInstaller accepted a script that does not match the pinned SHA-256")
+	}
+}
+
+func TestZapBlocked(t *testing.T) {
+	tests := []struct {
+		err  error
+		want bool
+	}{
+		{nil, false},
+		{errors.New("Unable to remove some files. Please enable Full Disk Access for your terminal under System Settings"), true},
+		{errors.New("Cask 'zoom' is not installed."), false},
+	}
+	for _, test := range tests {
+		if got := ZapBlocked(test.err); got != test.want {
+			t.Errorf("ZapBlocked(%v) = %v, want %v", test.err, got, test.want)
+		}
+	}
+	args := []string{"uninstall", "--zap", "--cask", "zoom"}
+	if got := WithoutZap(args); !slices.Equal(got, []string{"uninstall", "--cask", "zoom"}) || len(args) != 4 {
+		t.Errorf("WithoutZap = %v (args now %v)", got, args)
 	}
 }
