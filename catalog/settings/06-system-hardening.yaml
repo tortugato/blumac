@@ -1,0 +1,104 @@
+# Settings catalog: System Hardening. Schema and conventions: docs/SPEC.md §5.
+group: System Hardening
+settings:
+  - id: wake-network-access-disable
+    title: Do not wake for network access
+    description: Your Mac no longer wakes from sleep when another device contacts it over the network.
+    domain: security
+    tier: recommended
+    security_impact: raises
+    requires_admin: true
+    check:
+      # One line per power source, e.g. "Battery womp 1", so revert can restore each.
+      command: pmset -g custom | awk '/Power:$/ { source = $1 } /^ *womp / { print source, $1, $2 }'
+      match: { type: regex, value: '^(\S+ \S+ 0\n?)+$' }
+    apply: pmset -a womp 0
+    revert: restore_pmset womp
+    references:
+      - https://github.com/usnistgov/macos_security/blob/tahoe/rules/system_settings/system_settings_wake_network_access_disable.yaml
+
+  - id: power-nap-disable
+    title: Turn off Power Nap
+    description: >-
+      Your Mac no longer wakes up briefly while asleep to check mail and update
+      iCloud and backups. TCP keepalive stays on, so Find My Mac can still locate
+      a sleeping Mac.
+    domain: privacy
+    tier: expert
+    security_impact: neutral
+    requires_admin: true
+    check:
+      command: pmset -g custom | awk '/Power:$/ { source = $1 } /^ *powernap / { print source, $1, $2 }'
+      match: { type: regex, value: '^(\S+ \S+ 0\n?)+$' }
+    apply: pmset -a powernap 0
+    revert: restore_pmset powernap
+    references:
+      - https://github.com/usnistgov/macos_security/blob/tahoe/rules/os/os_power_nap_disable.yaml
+      - https://ss64.com/mac/pmset.html
+
+  - id: sleep-network-off
+    title: Stay off the network while asleep
+    description: >-
+      Turns off TCP keepalive and staying awake for remote sessions, so your Mac
+      keeps no network connections while asleep.
+    warning: >-
+      Lowers security: Find My Mac can no longer locate, lock or erase a sleeping
+      Mac (pmset warns about this too).
+    domain: privacy
+    tier: expert
+    security_impact: lowers
+    requires_admin: true
+    check:
+      command: pmset -g custom | awk '/Power:$/ { source = $1 } /^ *(tcpkeepalive|ttyskeepawake) / { print source, $1, $2 }'
+      match: { type: regex, value: '^(\S+ \S+ 0\n?)+$' }
+    apply: pmset -a tcpkeepalive 0 ttyskeepawake 0
+    revert: restore_pmset tcpkeepalive ttyskeepawake
+    references:
+      - https://ss64.com/mac/pmset.html
+
+  - id: umask-private-files
+    title: New files are private by default (umask 077)
+    description: >-
+      Files and folders you create are readable only by you instead of by every
+      user on this Mac. Takes effect after a restart. Some installers and shared
+      folders may expect the default.
+    domain: security
+    tier: expert
+    security_impact: raises
+    requires_admin: true
+    check:
+      # 63 is 077 in decimal; a missing key means the default umask 022.
+      command: defaults_or 18 read /private/var/db/com.apple.xpc.launchd/config/user.plist Umask
+      match: { type: equals, value: "63" }
+    apply: launchctl config user umask 077
+    revert: |
+      # $BLUMAC_PREVIOUS is the umask before, in decimal; 18 (022) is the macOS default,
+      # also without a record.
+      case $BLUMAC_PREVIOUS in *[!0-9]*) echo "unexpected recorded umask" >&2; exit 1 ;; esac
+      if [ "${BLUMAC_PREVIOUS:-18}" -eq 18 ]; then
+        /usr/libexec/PlistBuddy -c 'Delete :Umask' /private/var/db/com.apple.xpc.launchd/config/user.plist
+      else
+        launchctl config user umask "$(printf '%03o' "$BLUMAC_PREVIOUS")"
+      fi
+    references:
+      - https://github.com/drduh/macOS-Security-and-Privacy-Guide#custom-umask
+      - https://support.apple.com/101914
+
+  - id: terminal-secure-keyboard-entry
+    title: Turn on Secure Keyboard Entry in Terminal
+    description: >-
+      Other apps cannot read what you type in Terminal. Takes effect when Terminal
+      restarts. Tools that type for you, such as TextExpander or YubiKey OTP, do not
+      work in Terminal while it is on.
+    domain: security
+    tier: recommended
+    security_impact: raises
+    check:
+      command: defaults read com.apple.Terminal SecureKeyboardEntry
+      match: { type: equals, value: "1" }
+    apply: defaults write com.apple.Terminal SecureKeyboardEntry -bool true
+    revert: defaults delete com.apple.Terminal SecureKeyboardEntry
+    references:
+      - https://github.com/drduh/macOS-Security-and-Privacy-Guide#keyboard-entry
+      - https://support.apple.com/guide/terminal/use-secure-keyboard-entry-trml109
+      - https://github.com/usnistgov/macos_security/blob/tahoe/rules/os/os_terminal_secure_keyboard_enable.yaml

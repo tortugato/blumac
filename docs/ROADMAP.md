@@ -6,29 +6,48 @@ Until v1.0, work is committed directly to `develop` in larger commits that each 
 - Spec, roadmap, community files (CONTRIBUTING, Code of Conduct, SECURITY, templates)
 - Branch rulesets for `main`, `develop` and `v*` tags
 
-## Phase 1 – Skeleton & CI
+## Phase 1 – Skeleton, CI & release pipeline ✅
 - Go module, `cmd/blumac`, an empty Bubble Tea app with screen navigation
-- CI: `go build`, `go test`, `golangci-lint`, catalog validation
+- CI: `go build`, `go test`, `golangci-lint`, `govulncheck`, catalog validation
 - Dependabot (Go modules + GitHub Actions); CI becomes a required check in the rulesets
+- Release workflow: every merge into `main` releases automatically (version from Conventional Commits, GoReleaser, universal binary, checksums, build provenance)
 
-## Phase 2 – Settings engine
-- Port and review the seed catalog into `catalog/settings.yaml` (new schema, see SPEC §5)
-- Status checks and matchers, apply, revert, undo store, dry run
+## Phase 2 – Settings engine ✅
+- Port and review the seed catalog into `catalog/settings/`, one file per group (new schema, see SPEC §5)
+- Status checks and matchers, apply, revert, undo journal (in memory, optional JSON backup), dry run
+- Settings tab: read-only grouped list with live status (preview of Phase 3)
 - Privilege helper: one sudo prompt, kept alive for the session
 
-## Phase 3 – Settings screen
-- Grouped list with live status, presets (Recommended / Expert / Custom), detail view with commands and sources
-- Apply and revert with progress and a summary
+## Phase 3 – Settings screen ✅
+- Grouped list with live status in two columns, presets (Recommended / Expert / None / Custom), detail view with commands, check output and sources
+- Apply and revert with progress and an outcome line; before applying, ask whether to save a backup; restore from a backup file (with the Finder file dialog)
+- Check titles that follow the state (*FileVault is on* / *off*)
+- Tweaks tab: Dock, Finder view, desktop and dialog tweaks and Touch ID for sudo (`tier: tweak`), selected only by hand
 
-## Phase 4 – Apps
-- `catalog/apps.yaml` with about 50 curated apps
-- Homebrew detection and bootstrap, install status, installing several apps at once with progress
+## Phase 4 – Apps ✅
+- `catalog/apps.yaml` with 87 curated apps in 12 categories, only from Homebrew's own repositories
+- Apps tab: install status, presets None / Recommended, detail view with brew commands and links
+- Install and uninstall with progress; uninstall with `--zap` and leftovers from `~/Library` moved to the Trash after confirming
+- Get Homebrew: official installer pinned to a commit and SHA-256, then `brew analytics off`
+- Privacy score 1–5 from four checkable facts per app
+
+## Phase 4.5 – Temporary Full Disk Access
+- Settings of sandboxed apps (Safari hardening, Mail remote content, TextEdit) need Full Disk Access for the terminal; entries get `requires_full_disk_access: true`
+- Only if such a setting is selected, Apply adds a step: explain why, open the Full Disk Access page in System Settings, wait until access works
+- After the run, remove the access again (`tccutil reset`), but only if the terminal didn't have it before
+- To test first: whether `tccutil reset` removes the access, and whether a running terminal picks up the switch without a restart
+
+## Preview → v0.1.0
+- README install section: download, checksum, build provenance (`gh attestation verify`)
+- Release workflow: no persisted credentials, deploy key only in the tag step, no Go cache
+- First release PR `develop` → `main`; the merge publishes `v0.1.0`
 
 ## Phase 5 – Distribution → v1.0.0
-- GoReleaser, universal binary, checksums, build provenance records
-- `install.sh`, release workflow on `v*` tags, README install section, demo GIF
-- Release PR `develop` → `main`, tag `v1.0.0`
+- `install.sh`, demo GIF
+- Release PR `develop` → `main`; the merge publishes `v1.0.0`
 - Switch to the issue-based workflow: tighten the `develop` ruleset (PR + CI required)
 
 ## Later
 - Profiles (export/import selections), audit report export, Homebrew tap, more languages
+- Revert to the exact earlier value for `defaults` settings (from the backup), instead of the catalog's revert command
+- *All* preset in the Settings tab: every setting that is not applied yet (open: whether ⚠ settings that lower security stay hand-picked only)

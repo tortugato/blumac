@@ -1,0 +1,76 @@
+# Settings catalog: Windows & Dialogs (Tweaks tab). Schema and conventions: docs/SPEC.md §5.
+group: Windows & Dialogs
+settings:
+  - id: login-reopen-windows-off
+    title: Do not reopen windows after logging in
+    description: >-
+      Apps and windows that were open when you logged out or restarted stay closed
+      when you log in again.
+    domain: preference
+    tier: tweak
+    security_impact: neutral
+    check:
+      command: defaults read com.apple.loginwindow TALLogoutSavesState
+      match: { type: equals, value: "0" }
+    apply: defaults write com.apple.loginwindow TALLogoutSavesState -bool false
+    revert: defaults delete com.apple.loginwindow TALLogoutSavesState
+    references:
+      - https://support.apple.com/102318
+
+  - id: dialogs-expanded
+    title: Open save and print dialogs expanded
+    description: >-
+      Save and print dialogs show all their options right away. Apps that are
+      already open pick this up after they restart.
+    domain: preference
+    tier: tweak
+    security_impact: neutral
+    check:
+      command: |
+        defaults read NSGlobalDomain NSNavPanelExpandedStateForSaveMode
+        defaults read NSGlobalDomain PMPrintingExpandedStateForPrint2
+      match:
+        type: equals
+        value: |-
+          1
+          1
+    apply: |
+      defaults write NSGlobalDomain NSNavPanelExpandedStateForSaveMode -bool true
+      defaults write NSGlobalDomain PMPrintingExpandedStateForPrint2 -bool true
+    revert: |
+      defaults delete NSGlobalDomain NSNavPanelExpandedStateForSaveMode
+      defaults delete NSGlobalDomain PMPrintingExpandedStateForPrint2
+    references:
+      - https://nix-darwin.github.io/nix-darwin/manual/index.html#opt-system.defaults.NSGlobalDomain.NSNavPanelExpandedStateForSaveMode
+      - https://nix-darwin.github.io/nix-darwin/manual/index.html#opt-system.defaults.NSGlobalDomain.PMPrintingExpandedStateForPrint2
+
+  - id: sudo-touch-id
+    title: Use Touch ID for sudo
+    description: >-
+      sudo in the terminal accepts your fingerprint instead of your password. The
+      line goes into /etc/pam.d/sudo_local, which survives macOS updates. Needs Touch
+      ID with at least one fingerprint; inside tmux or screen, sudo still asks for
+      the password. If another tool such as nix-darwin manages that file, blumac
+      leaves it alone.
+    domain: preference
+    tier: tweak
+    security_impact: neutral
+    requires_admin: true
+    macos: { min: "14.0" }
+    check:
+      command: grep -E '^[[:space:]]*auth[[:space:]]+sufficient[[:space:]]+pam_tid\.so' /etc/pam.d/sudo_local 2>/dev/null || true
+      match: { type: contains, value: pam_tid.so }
+      available: bioutil -c | grep -qE '[1-9][0-9]* biometric'
+    apply: |
+      file=/etc/pam.d/sudo_local
+      if [ -L "$file" ]; then echo "$file is a link managed by another tool (e.g. nix-darwin); change it there" >&2; exit 1; fi
+      if ! grep -qE '^[[:space:]]*auth[[:space:]]+sufficient[[:space:]]+pam_tid\.so' "$file" 2>/dev/null; then
+        printf 'auth       sufficient     pam_tid.so\n' >> "$file"
+      fi
+    revert: |
+      file=/etc/pam.d/sudo_local
+      if [ -L "$file" ]; then echo "$file is a link managed by another tool (e.g. nix-darwin); change it there" >&2; exit 1; fi
+      sed -i '' -E '/^[[:space:]]*auth[[:space:]]+sufficient[[:space:]]+pam_tid\.so/d' "$file"
+      if ! grep -q '[^[:space:]]' "$file"; then rm "$file"; fi
+    references:
+      - https://nix-darwin.github.io/nix-darwin/manual/index.html#opt-security.pam.services.sudo_local.touchIdAuth

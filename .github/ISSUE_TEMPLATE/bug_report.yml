@@ -25,7 +25,7 @@ body:
     id: version
     attributes:
       label: blumac version
-      placeholder: "v1.0.0 or commit hash"
+      placeholder: "v0.1.0 or commit hash"
     validations:
       required: true
   - type: input

@@ -1,0 +1,806 @@
+# Apps catalog. Schema and rules: docs/SPEC.md §6 and CONTRIBUTING.md.
+# Only packages from Homebrew's own repositories (homebrew/cask, homebrew/core), no third-party taps.
+# Categories appear in the order of their first entry.
+# privacy: facts behind the privacy score (1 to 5: 1, plus 1 per good fact); see docs/SPEC.md §6.
+
+# Browsers
+- id: firefox
+  name: Firefox
+  cask: firefox
+  category: Browsers
+  description: Open-source browser by Mozilla.
+  privacy_note: Sends telemetry and runs studies by default; turn both off under Settings → Privacy & Security.
+  privacy: {open_source: true, telemetry: default, data: local, account: optional}
+  homepage: https://www.mozilla.org/firefox/
+
+- id: brave-browser
+  name: Brave
+  cask: brave-browser
+  category: Browsers
+  description: Chromium-based browser that blocks ads and trackers out of the box.
+  privacy_note: Sends anonymous usage pings (P3A); crypto wallet, rewards and AI features can be turned off.
+  privacy: {open_source: true, telemetry: default, data: local, account: none}
+  homepage: https://brave.com/
+
+- id: mullvad-browser
+  name: Mullvad Browser
+  cask: mullvad-browser
+  category: Browsers
+  recommended: true
+  description: Tor Browser's protections against tracking and fingerprinting, without the Tor network. Made with the Tor Project.
+  privacy_note: No telemetry. Best used together with a VPN.
+  privacy: {open_source: true, telemetry: none, data: local, account: none}
+  homepage: https://mullvad.net/browser
+
+- id: tor-browser
+  name: Tor Browser
+  cask: tor-browser
+  category: Browsers
+  description: Browses through the Tor network, which hides your IP address from the sites you visit.
+  privacy_note: No telemetry. Some sites block Tor or load slowly over it.
+  privacy: {open_source: true, telemetry: none, data: local, account: none}
+  homepage: https://www.torproject.org/
+
+- id: librewolf
+  name: LibreWolf
+  cask: librewolf
+  category: Browsers
+  description: Firefox fork with hardened privacy settings and uBlock Origin built in.
+  privacy_note: Telemetry removed. Updates arrive a little after Firefox's.
+  privacy: {open_source: true, telemetry: none, data: local, account: none}
+  homepage: https://librewolf.net/
+
+- id: zen
+  name: Zen Browser
+  cask: zen
+  category: Browsers
+  description: Firefox-based browser with vertical tabs, split view and workspaces.
+  privacy_note: Based on Firefox; the project says it collects no telemetry.
+  privacy: {open_source: true, telemetry: none, data: local, account: optional}
+  homepage: https://zen-browser.app/
+
+- id: google-chrome
+  name: Google Chrome
+  cask: google-chrome
+  category: Browsers
+  description: Google's browser; the most widely used one, and what many sites are tested on.
+  privacy_note: Sends usage data to Google; sync and ad topics tie browsing to your Google account. Turn them off under Settings → Privacy and security.
+  privacy: {open_source: false, telemetry: default, data: cloud, account: optional}
+  homepage: https://www.google.com/chrome/
+
+- id: vivaldi
+  name: Vivaldi
+  cask: vivaldi
+  category: Browsers
+  description: Chromium-based browser with a built-in tracker blocker, mail client and many layout options.
+  privacy_note: Sends a daily anonymous ping that counts active users; the tracker blocker is off until you turn it on.
+  privacy: {open_source: false, telemetry: default, data: local, account: optional}
+  homepage: https://vivaldi.com/
+
+# Security & Monitoring
+- id: lulu
+  name: LuLu
+  cask: lulu
+  category: Security & Monitoring
+  recommended: true
+  description: Outbound firewall that asks before an app connects to the internet.
+  privacy_note: Free and open source by Objective-See. No telemetry.
+  privacy: {open_source: true, telemetry: none, data: local, account: none}
+  homepage: https://objective-see.org/products/lulu.html
+
+- id: blockblock
+  name: BlockBlock
+  cask: blockblock
+  category: Security & Monitoring
+  recommended: true
+  description: Alerts you when software installs itself to start automatically, which is how most Mac malware stays.
+  privacy_note: Free and open source by Objective-See. No telemetry.
+  privacy: {open_source: true, telemetry: none, data: local, account: none}
+  homepage: https://objective-see.org/products/blockblock.html
+
+- id: oversight
+  name: OverSight
+  cask: oversight
+  category: Security & Monitoring
+  recommended: true
+  description: Alerts you when the microphone or camera turns on, and names the app that uses it.
+  privacy_note: Free and open source by Objective-See. No telemetry.
+  privacy: {open_source: true, telemetry: none, data: local, account: none}
+  homepage: https://objective-see.org/products/oversight.html
+
+- id: knockknock
+  name: KnockKnock
+  cask: knockknock
+  category: Security & Monitoring
+  recommended: true
+  description: Lists everything that starts automatically on your Mac, to spot software that should not be there.
+  privacy_note: Free and open source by Objective-See. Can check files on VirusTotal, which sends their hashes.
+  privacy: {open_source: true, telemetry: none, data: local, account: none}
+  homepage: https://objective-see.org/products/knockknock.html
+
+- id: taskexplorer
+  name: TaskExplorer
+  cask: taskexplorer
+  category: Security & Monitoring
+  description: Shows running processes with their code signatures, loaded libraries, open files and connections.
+  privacy_note: Free and open source by Objective-See. Checks processes on VirusTotal, which sends their hashes.
+  privacy: {open_source: true, telemetry: none, data: local, account: none}
+  homepage: https://objective-see.org/products/taskexplorer.html
+
+- id: little-snitch
+  name: Little Snitch
+  cask: little-snitch
+  category: Security & Monitoring
+  description: Network monitor and firewall that shows and controls every connection, in and out.
+  privacy_note: Paid, with a free demo. No telemetry; checks for updates and blocklists online.
+  privacy: {open_source: false, telemetry: none, data: local, account: none}
+  homepage: https://www.obdev.at/products/littlesnitch/
+
+# Passwords & 2FA
+- id: keepassxc
+  name: KeePassXC
+  cask: keepassxc
+  category: Passwords & 2FA
+  recommended: true
+  description: Password manager that keeps everything in one encrypted file on your Mac.
+  privacy_note: Open source. No account and no cloud; you choose whether and how to sync the file.
+  privacy: {open_source: true, telemetry: none, data: local, account: none}
+  homepage: https://keepassxc.org/
+
+- id: bitwarden
+  name: Bitwarden
+  cask: bitwarden
+  category: Passwords & 2FA
+  description: Password manager with end-to-end encrypted sync across devices.
+  privacy_note: Open source and audited. Syncs through Bitwarden's cloud unless you host the server yourself.
+  privacy: {open_source: true, telemetry: none, data: e2ee, account: required}
+  homepage: https://bitwarden.com/
+
+- id: 1password
+  name: 1Password
+  cask: 1password
+  category: Passwords & 2FA
+  description: Password manager with end-to-end encrypted sync and sharing.
+  privacy_note: Paid account. Your data is encrypted with your password and a secret key only you have.
+  privacy: {open_source: false, telemetry: opt-in, data: e2ee, account: required}
+  homepage: https://1password.com/
+
+- id: proton-pass
+  name: Proton Pass
+  cask: proton-pass
+  category: Passwords & 2FA
+  description: Password manager with end-to-end encrypted sync and email aliases.
+  privacy_note: Open source and audited. Needs a Proton account.
+  privacy: {open_source: true, telemetry: default, data: e2ee, account: required}
+  homepage: https://proton.me/pass
+
+- id: yubico-authenticator
+  name: Yubico Authenticator
+  cask: yubico-authenticator
+  category: Passwords & 2FA
+  description: Shows one-time codes that are stored on a YubiKey, so the secrets never leave the key.
+  privacy_note: Open source. Needs a YubiKey, no account.
+  privacy: {open_source: true, telemetry: none, data: local, account: none}
+  homepage: https://www.yubico.com/products/yubico-authenticator/
+
+- id: ente-auth
+  name: Ente Auth
+  cask: ente-auth
+  category: Passwords & 2FA
+  description: Two-factor code app with an optional end-to-end encrypted backup.
+  privacy_note: Open source and audited. Works offline; sync needs a free Ente account.
+  privacy: {open_source: true, telemetry: none, data: e2ee, account: optional}
+  homepage: https://ente.io/auth/
+
+# VPN & Network
+- id: mullvad-vpn
+  name: Mullvad VPN
+  cask: mullvad-vpn
+  category: VPN & Network
+  description: VPN you sign up for with a random account number, without email or name.
+  privacy_note: Open-source apps, audited no-logs policy, also accepts cash.
+  privacy: {open_source: true, telemetry: none, data: none, account: anonymous}
+  homepage: https://mullvad.net/
+
+- id: protonvpn
+  name: Proton VPN
+  cask: protonvpn
+  category: VPN & Network
+  description: VPN with a free plan and Secure Core servers that route through a second country.
+  privacy_note: Open-source apps and an audited no-logs policy. Needs a Proton account.
+  privacy: {open_source: true, telemetry: default, data: none, account: required}
+  homepage: https://protonvpn.com/
+
+- id: ivpn
+  name: IVPN
+  cask: ivpn
+  category: VPN & Network
+  description: VPN without email sign-up, with multi-hop connections and a tracker blocker.
+  privacy_note: Open-source apps and an audited no-logs policy.
+  privacy: {open_source: true, telemetry: none, data: none, account: anonymous}
+  homepage: https://www.ivpn.net/
+
+- id: tailscale
+  name: Tailscale
+  cask: tailscale-app
+  category: VPN & Network
+  description: Private network between your own devices, built on WireGuard.
+  privacy_note: Connections are end-to-end encrypted. Signs in with an identity provider such as GitHub or Google. Uploads client logs, which this app version cannot turn off.
+  privacy: {open_source: false, telemetry: default, data: e2ee, account: required}
+  homepage: https://tailscale.com/
+
+- id: wireshark
+  name: Wireshark
+  cask: wireshark-app
+  category: VPN & Network
+  description: Captures network traffic and shows it packet by packet.
+  privacy_note: Open source, works locally. Installs a helper that lets it capture without sudo.
+  privacy: {open_source: true, telemetry: none, data: local, account: none}
+  homepage: https://www.wireshark.org/
+
+# Messaging
+- id: signal
+  name: Signal
+  cask: signal
+  category: Messaging
+  description: End-to-end encrypted messages and calls, linked to Signal on your phone.
+  privacy_note: Open source and keeps almost no metadata. Needs a phone number, which a username can hide.
+  privacy: {open_source: true, telemetry: none, data: e2ee, account: required}
+  homepage: https://signal.org/
+
+- id: element
+  name: Element
+  cask: element
+  category: Messaging
+  description: Chat app for Matrix, an open network of servers with end-to-end encryption.
+  privacy_note: Open source. No phone number needed; you can pick a server or run your own.
+  privacy: {open_source: true, telemetry: opt-in, data: e2ee, account: required}
+  homepage: https://element.io/
+
+- id: session
+  name: Session
+  cask: session
+  category: Messaging
+  description: Messenger without phone number or email that routes messages through an onion network.
+  privacy_note: Open source. Your account is a random ID.
+  privacy: {open_source: true, telemetry: none, data: e2ee, account: anonymous}
+  homepage: https://getsession.org/
+
+- id: simplex
+  name: SimpleX Chat
+  cask: simplex
+  category: Messaging
+  description: Messenger without any user IDs, not even random ones.
+  privacy_note: Open source and audited. You can run your own relay servers.
+  privacy: {open_source: true, telemetry: none, data: e2ee, account: none}
+  homepage: https://simplex.chat/
+
+- id: whatsapp
+  name: WhatsApp
+  cask: whatsapp
+  category: Messaging
+  description: Desktop app for WhatsApp, linked to the account on your phone.
+  privacy_note: Messages and calls are end-to-end encrypted, but Meta collects metadata such as contacts and usage.
+  privacy: {open_source: false, telemetry: default, data: e2ee, account: required}
+  homepage: https://www.whatsapp.com/
+
+- id: telegram
+  name: Telegram
+  cask: telegram
+  category: Messaging
+  description: Fast cloud-based messenger with groups and channels.
+  privacy_note: Chats are stored on Telegram's servers and are not end-to-end encrypted; only secret chats are.
+  privacy: {open_source: true, telemetry: none, data: cloud, account: required}
+  homepage: https://macos.telegram.org/
+
+- id: discord
+  name: Discord
+  cask: discord
+  category: Messaging
+  description: Voice, video and text chat for communities and gaming.
+  privacy_note: Text messages are not end-to-end encrypted; limit data collection under Settings → Data & Privacy.
+  privacy: {open_source: false, telemetry: default, data: cloud, account: required}
+  homepage: https://discord.com/
+
+- id: slack
+  name: Slack
+  cask: slack
+  category: Messaging
+  description: Team chat with channels and integrations.
+  privacy_note: Messages are stored on Slack's servers, readable by workspace admins, and not end-to-end encrypted.
+  privacy: {open_source: false, telemetry: default, data: cloud, account: required}
+  homepage: https://slack.com/
+
+- id: zoom
+  name: Zoom
+  cask: zoom
+  category: Messaging
+  description: Video meetings and webinars.
+  privacy_note: End-to-end encryption for meetings exists but is off by default; collects usage data.
+  privacy: {open_source: false, telemetry: default, data: cloud, account: required}
+  homepage: https://www.zoom.us/
+
+- id: microsoft-teams
+  name: Microsoft Teams
+  cask: microsoft-teams
+  category: Messaging
+  description: Chat and video meetings for work and school.
+  privacy_note: Messages are stored by Microsoft and readable by organisation admins; sends diagnostic data.
+  privacy: {open_source: false, telemetry: default, data: cloud, account: required}
+  homepage: https://www.microsoft.com/microsoft-teams/
+
+# Mail & Calendar
+- id: thunderbird
+  name: Thunderbird
+  cask: thunderbird
+  category: Mail & Calendar
+  description: Mail, calendar and contacts in one app, with OpenPGP encryption built in.
+  privacy_note: Open source. Sends telemetry by default; turn it off under Settings → Privacy & Security.
+  privacy: {open_source: true, telemetry: default, data: local, account: none}
+  homepage: https://www.thunderbird.net/
+
+- id: proton-mail
+  name: Proton Mail
+  cask: proton-mail
+  category: Mail & Calendar
+  description: Desktop app for Proton Mail, end-to-end encrypted email.
+  privacy_note: Open source and audited. Needs a Proton account.
+  privacy: {open_source: true, telemetry: default, data: e2ee, account: required}
+  homepage: https://proton.me/mail
+
+- id: tuta-mail
+  name: Tuta Mail
+  cask: tuta-mail
+  category: Mail & Calendar
+  description: Desktop app for Tuta, end-to-end encrypted email and calendar.
+  privacy_note: Open source; also encrypts subject lines. Needs a Tuta account.
+  privacy: {open_source: true, telemetry: none, data: e2ee, account: required}
+  homepage: https://tuta.com/
+
+# Notes & Productivity
+- id: obsidian
+  name: Obsidian
+  cask: obsidian
+  category: Notes & Productivity
+  description: Markdown notes in a folder on your Mac, linked like a personal wiki.
+  privacy_note: Notes stay as plain files; no account needed. The app is closed source.
+  privacy: {open_source: false, telemetry: none, data: local, account: optional}
+  homepage: https://obsidian.md/
+
+- id: joplin
+  name: Joplin
+  cask: joplin
+  category: Notes & Productivity
+  description: Notes and to-dos with end-to-end encrypted sync.
+  privacy_note: Open source. Syncs through your own cloud, WebDAV or Joplin Cloud.
+  privacy: {open_source: true, telemetry: none, data: local, account: none}
+  homepage: https://joplinapp.org/
+
+- id: standard-notes
+  name: Standard Notes
+  cask: standard-notes
+  category: Notes & Productivity
+  description: Simple notes app with end-to-end encrypted sync.
+  privacy_note: Open source and audited. A free account syncs plain-text notes.
+  privacy: {open_source: true, telemetry: none, data: e2ee, account: optional}
+  homepage: https://standardnotes.com/
+
+- id: libreoffice
+  name: LibreOffice
+  cask: libreoffice
+  category: Notes & Productivity
+  description: Office suite for documents, spreadsheets and presentations that opens Microsoft Office files.
+  privacy_note: Open source. No account.
+  privacy: {open_source: true, telemetry: none, data: local, account: none}
+  homepage: https://www.libreoffice.org/
+
+- id: onlyoffice
+  name: ONLYOFFICE
+  cask: onlyoffice
+  category: Notes & Productivity
+  description: Office suite with a look and file compatibility close to Microsoft Office.
+  privacy_note: Open source. Works offline without an account.
+  privacy: {open_source: true, telemetry: none, data: local, account: optional}
+  homepage: https://www.onlyoffice.com/
+
+- id: notion
+  name: Notion
+  cask: notion
+  category: Notes & Productivity
+  description: Notes, docs, wikis and databases in one workspace.
+  privacy_note: Pages are stored on Notion's servers and are not end-to-end encrypted.
+  privacy: {open_source: false, telemetry: default, data: cloud, account: required}
+  homepage: https://www.notion.com/
+
+- id: anki
+  name: Anki
+  cask: anki
+  category: Notes & Productivity
+  description: Flashcards with spaced repetition for learning anything.
+  privacy_note: Open source and works offline; sync through AnkiWeb is optional.
+  privacy: {open_source: true, telemetry: none, data: local, account: optional}
+  homepage: https://apps.ankiweb.net/
+
+- id: raycast
+  name: Raycast
+  cask: raycast
+  category: Notes & Productivity
+  description: Launcher that replaces Spotlight, with clipboard history, snippets and extensions.
+  privacy_note: The free core needs no account; AI and cloud sync send data to Raycast's servers.
+  privacy: {open_source: false, telemetry: default, data: local, account: optional}
+  homepage: https://www.raycast.com/
+
+- id: alfred
+  name: Alfred
+  cask: alfred
+  category: Notes & Productivity
+  description: Launcher and search with workflows; the Powerpack is a paid upgrade.
+  privacy_note: Works offline and needs no account.
+  privacy: {open_source: false, telemetry: none, data: local, account: none}
+  homepage: https://www.alfredapp.com/
+
+# Developer
+- id: vscodium
+  name: VSCodium
+  cask: vscodium
+  category: Developer
+  description: Visual Studio Code built from its open source code, without Microsoft's telemetry and branding.
+  privacy_note: Telemetry off. Extensions come from the Open VSX registry.
+  privacy: {open_source: true, telemetry: none, data: local, account: none}
+  homepage: https://vscodium.com/
+
+- id: zed
+  name: Zed
+  cask: zed
+  category: Developer
+  description: Fast code editor with built-in collaboration and AI features.
+  privacy_note: Open source. Sends telemetry by default; turn it off in the settings.
+  privacy: {open_source: true, telemetry: default, data: local, account: optional}
+  homepage: https://zed.dev/
+
+- id: ghostty
+  name: Ghostty
+  cask: ghostty
+  category: Developer
+  description: Fast terminal that uses the native macOS interface.
+  privacy_note: Open source. No telemetry.
+  privacy: {open_source: true, telemetry: none, data: local, account: none}
+  homepage: https://ghostty.org/
+
+- id: iterm2
+  name: iTerm2
+  cask: iterm2
+  category: Developer
+  description: Terminal with split panes, search, profiles and many more features.
+  privacy_note: Open source. AI features need a separate plugin.
+  privacy: {open_source: true, telemetry: none, data: local, account: none}
+  homepage: https://iterm2.com/
+
+- id: utm
+  name: UTM
+  cask: utm
+  category: Developer
+  description: Runs virtual machines with Linux, Windows or macOS.
+  privacy_note: Open source. No account.
+  privacy: {open_source: true, telemetry: none, data: local, account: none}
+  homepage: https://mac.getutm.app/
+
+- id: gh
+  name: GitHub CLI
+  formula: gh
+  category: Developer
+  description: Pull requests, issues and repositories on GitHub from the command line.
+  privacy_note: Open source. Talks only to GitHub, with your GitHub account. Sends pseudonymous telemetry; turn it off with gh config set telemetry disabled.
+  privacy: {open_source: true, telemetry: default, data: cloud, account: required}
+  homepage: https://cli.github.com/
+
+- id: visual-studio-code
+  name: Visual Studio Code
+  cask: visual-studio-code
+  category: Developer
+  description: Microsoft's popular code editor with a large extension marketplace.
+  privacy_note: Sends telemetry to Microsoft by default; set telemetry.telemetryLevel to off. VSCodium is the same editor without it.
+  privacy: {open_source: false, telemetry: default, data: local, account: optional}
+  homepage: https://code.visualstudio.com/
+
+- id: kitty
+  name: kitty
+  cask: kitty
+  category: Developer
+  description: Fast, GPU-based terminal with tabs, splits and image support.
+  privacy_note: Open source, no telemetry. Checks for updates once a day; turn it off in kitty.conf.
+  privacy: {open_source: true, telemetry: none, data: local, account: none}
+  homepage: https://sw.kovidgoyal.net/kitty/
+
+- id: warp
+  name: Warp
+  cask: warp
+  category: Developer
+  description: Modern terminal with blocks, completions and built-in AI.
+  privacy_note: Open source (AGPL). Sends telemetry by default (Settings → Privacy); AI features send your input to cloud models.
+  privacy: {open_source: true, telemetry: default, data: local, account: optional}
+  homepage: https://www.warp.dev/
+
+- id: docker-desktop
+  name: Docker Desktop
+  cask: docker-desktop
+  category: Developer
+  description: Runs containers on your Mac, with a GUI and the docker command line tools.
+  privacy_note: Sends usage statistics by default; turn them off under Settings → General. Paid for larger companies.
+  privacy: {open_source: false, telemetry: default, data: local, account: optional}
+  homepage: https://www.docker.com/products/docker-desktop/
+
+# AI
+
+- id: lm-studio
+  name: LM Studio
+  cask: lm-studio
+  category: AI
+  description: Download and chat with open AI models that run on your Mac.
+  privacy_note: Models run locally, so prompts stay on your Mac; models download from Hugging Face.
+  privacy: {open_source: false, telemetry: none, data: local, account: none}
+  homepage: https://lmstudio.ai/
+
+- id: ollama-app
+  name: Ollama
+  cask: ollama-app
+  category: AI
+  description: Runs open AI models locally, from the menu bar or the command line.
+  privacy_note: Models run locally; prompts leave your Mac only if you choose its cloud models.
+  privacy: {open_source: true, telemetry: none, data: local, account: optional}
+  homepage: https://ollama.com/
+
+- id: chatgpt
+  name: ChatGPT
+  cask: chatgpt
+  category: AI
+  description: OpenAI's desktop app for ChatGPT.
+  privacy_note: Chats go to OpenAI and may be used for training; turn that off under Settings → Data controls.
+  privacy: {open_source: false, telemetry: default, data: cloud, account: required}
+  homepage: https://chatgpt.com/
+
+- id: claude
+  name: Claude
+  cask: claude
+  category: AI
+  description: Anthropic's desktop app for Claude.
+  privacy_note: Chats go to Anthropic; whether they may be used for training is set under Settings → Privacy.
+  privacy: {open_source: false, telemetry: default, data: cloud, account: required}
+  homepage: https://claude.com/download
+
+# Files & Sync
+- id: cryptomator
+  name: Cryptomator
+  cask: cryptomator
+  category: Files & Sync
+  description: Encrypts files on your Mac before they reach any cloud storage.
+  privacy_note: Open source and audited. No account.
+  privacy: {open_source: true, telemetry: none, data: e2ee, account: none}
+  homepage: https://cryptomator.org/
+
+- id: localsend
+  name: LocalSend
+  cask: localsend
+  category: Files & Sync
+  description: Sends files to nearby phones and computers over your local network, like AirDrop across platforms.
+  privacy_note: Open source. Needs no internet and no account.
+  privacy: {open_source: true, telemetry: none, data: local, account: none}
+  homepage: https://localsend.org/
+
+- id: syncthing
+  name: Syncthing
+  cask: syncthing-app
+  category: Files & Sync
+  description: Syncs folders directly between your devices, without a cloud in between.
+  privacy_note: Open source. Asks before sending anonymous usage reports.
+  privacy: {open_source: true, telemetry: opt-in, data: local, account: none}
+  homepage: https://syncthing.net/
+
+- id: cyberduck
+  name: Cyberduck
+  cask: cyberduck
+  category: Files & Sync
+  description: File transfer app for SFTP, WebDAV and cloud storage, with Cryptomator vault support.
+  privacy_note: Open source. No account.
+  privacy: {open_source: true, telemetry: none, data: local, account: none}
+  homepage: https://cyberduck.io/
+
+- id: keka
+  name: Keka
+  cask: keka
+  category: Files & Sync
+  description: Creates and opens 7z, zip and many other archives, with encryption.
+  privacy_note: Open source. No account.
+  privacy: {open_source: true, telemetry: none, data: local, account: none}
+  homepage: https://www.keka.io/
+
+# Utilities
+- id: pearcleaner
+  name: Pearcleaner
+  cask: pearcleaner
+  category: Utilities
+  description: Uninstalls apps together with the files they leave behind.
+  privacy_note: Open source. Works offline.
+  privacy: {open_source: true, telemetry: none, data: local, account: none}
+  homepage: https://itsalin.com/appInfo/?id=pearcleaner
+
+- id: onyx
+  name: OnyX
+  cask: onyx
+  category: Utilities
+  description: Runs maintenance tasks and shows hidden macOS settings.
+  privacy_note: Free, closed source. A new version comes out for each macOS release.
+  privacy: {open_source: false, telemetry: none, data: local, account: none}
+  homepage: https://www.titanium-software.fr/en/onyx.html
+
+- id: rectangle
+  name: Rectangle
+  cask: rectangle
+  category: Utilities
+  description: Moves and resizes windows with keyboard shortcuts or by dragging them to the screen edges.
+  privacy_note: Open source. No account.
+  privacy: {open_source: true, telemetry: none, data: local, account: none}
+  homepage: https://rectangleapp.com/
+
+- id: stats
+  name: Stats
+  cask: stats
+  category: Utilities
+  description: System monitor in the menu bar for CPU, memory, disk, network and battery.
+  privacy_note: Open source. No account.
+  privacy: {open_source: true, telemetry: none, data: local, account: none}
+  homepage: https://github.com/exelban/stats
+
+- id: hiddenbar
+  name: Hidden Bar
+  cask: hiddenbar
+  category: Utilities
+  description: Hides menu bar icons that you rarely need.
+  privacy_note: Open source. No account.
+  privacy: {open_source: true, telemetry: none, data: local, account: none}
+  homepage: https://github.com/consolelabs/hidden
+
+- id: monitorcontrol
+  name: MonitorControl
+  cask: monitorcontrol
+  category: Utilities
+  description: Controls brightness and volume of external displays with the keyboard.
+  privacy_note: Open source. No account.
+  privacy: {open_source: true, telemetry: none, data: local, account: none}
+  homepage: https://github.com/MonitorControl/MonitorControl
+
+- id: shottr
+  name: Shottr
+  cask: shottr
+  category: Utilities
+  description: Screenshot tool with annotations, text recognition and scrolling capture.
+  privacy_note: Free to use, closed source; a paid license removes the reminders. Sends usage telemetry by default; turn it off in Preferences.
+  privacy: {open_source: false, telemetry: default, data: local, account: none}
+  homepage: https://shottr.cc/
+
+- id: maccy
+  name: Maccy
+  cask: maccy
+  category: Utilities
+  description: Clipboard history in the menu bar.
+  privacy_note: Open source. The history stays on your Mac and skips what password managers copy.
+  privacy: {open_source: true, telemetry: none, data: local, account: none}
+  homepage: https://maccy.app/
+
+- id: appcleaner
+  name: AppCleaner
+  cask: appcleaner
+  category: Utilities
+  description: Removes apps together with their settings and caches.
+  privacy_note: Works offline apart from update checks.
+  privacy: {open_source: false, telemetry: none, data: local, account: none}
+  homepage: https://freemacsoft.net/appcleaner/
+
+- id: the-unarchiver
+  name: The Unarchiver
+  cask: the-unarchiver
+  category: Utilities
+  description: Opens RAR, 7z and many other archive formats.
+  privacy_note: Works offline, but sends product usage analytics by default; turn them off in its settings.
+  privacy: {open_source: false, telemetry: default, data: local, account: none}
+  homepage: https://theunarchiver.com/
+
+- id: betterdisplay
+  name: BetterDisplay
+  cask: betterdisplay
+  category: Utilities
+  description: Sharper scaling, brightness and resolution control for external displays.
+  privacy_note: Sends crash reports by default; crash reports and update checks can be turned off in its settings. Pro features need a licence.
+  privacy: {open_source: false, telemetry: default, data: local, account: none}
+  homepage: https://betterdisplay.pro/
+
+- id: alt-tab
+  name: AltTab
+  cask: alt-tab
+  category: Utilities
+  description: Windows-style switcher with previews of every window.
+  privacy_note: Open source; asks on first launch whether to send crash reports.
+  privacy: {open_source: true, telemetry: opt-in, data: local, account: none}
+  homepage: https://alt-tab.app/
+
+- id: karabiner-elements
+  name: Karabiner-Elements
+  cask: karabiner-elements
+  category: Utilities
+  description: Remaps keys, e.g. Caps Lock to Escape or Control.
+  privacy_note: Open source and works offline. Installs a keyboard driver and needs Input Monitoring.
+  privacy: {open_source: true, telemetry: none, data: local, account: none}
+  homepage: https://karabiner-elements.pqrs.org/
+
+# Media
+- id: iina
+  name: IINA
+  cask: iina
+  category: Media
+  description: Video player designed for macOS, built on mpv.
+  privacy_note: Open source. No account.
+  privacy: {open_source: true, telemetry: none, data: local, account: none}
+  homepage: https://iina.io/
+
+- id: vlc
+  name: VLC
+  cask: vlc
+  category: Media
+  description: Plays almost any video or audio file and stream.
+  privacy_note: Open source. No account.
+  privacy: {open_source: true, telemetry: none, data: local, account: none}
+  homepage: https://www.videolan.org/vlc/
+
+- id: handbrake
+  name: HandBrake
+  cask: handbrake-app
+  category: Media
+  description: Converts videos to modern formats.
+  privacy_note: Open source. No account.
+  privacy: {open_source: true, telemetry: none, data: local, account: none}
+  homepage: https://handbrake.fr/
+
+- id: audacity
+  name: Audacity
+  cask: audacity
+  category: Media
+  description: Records and edits audio.
+  privacy_note: Open source, no telemetry; error reports only if you agree. Checks for updates, which you can turn off.
+  privacy: {open_source: true, telemetry: none, data: local, account: optional}
+  homepage: https://www.audacityteam.org/
+
+- id: spotify
+  name: Spotify
+  cask: spotify
+  category: Media
+  description: Music and podcast streaming.
+  privacy_note: Collects listening and usage data for recommendations and ads; limit tailored ads in your account's privacy settings.
+  privacy: {open_source: false, telemetry: default, data: cloud, account: required}
+  homepage: https://www.spotify.com/
+
+- id: obs
+  name: OBS Studio
+  cask: obs
+  category: Media
+  description: Screen recording and live streaming.
+  privacy_note: Open source, no telemetry.
+  privacy: {open_source: true, telemetry: none, data: local, account: none}
+  homepage: https://obsproject.com/
+
+- id: gimp
+  name: GIMP
+  cask: gimp
+  category: Media
+  description: Open-source image editor for photos and graphics.
+  privacy_note: Open source and works offline.
+  privacy: {open_source: true, telemetry: none, data: local, account: none}
+  homepage: https://www.gimp.org/
+
+- id: calibre
+  name: calibre
+  cask: calibre
+  category: Media
+  description: Manages, converts and reads e-books.
+  privacy_note: Open source; works offline apart from update checks.
+  privacy: {open_source: true, telemetry: none, data: local, account: none}
+  homepage: https://calibre-ebook.com/

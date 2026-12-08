@@ -1,0 +1,60 @@
+# Settings catalog: Finder. Schema and conventions: docs/SPEC.md §5.
+group: Finder
+settings:
+  - id: finder-show-all-extensions
+    title: Show all filename extensions
+    description: >-
+      Finder shows the full filename, so a disguised file such as "photo.jpg.app"
+      cannot pass as an image.
+    domain: preference
+    tier: recommended
+    security_impact: raises
+    check:
+      command: defaults read NSGlobalDomain AppleShowAllExtensions
+      match: { type: equals, value: "1" }
+    apply: |
+      defaults write NSGlobalDomain AppleShowAllExtensions -bool true
+      killall Finder || true
+    revert: |
+      defaults delete NSGlobalDomain AppleShowAllExtensions
+      killall Finder || true
+    references:
+      - https://github.com/drduh/macOS-Security-and-Privacy-Guide#finder-options
+
+  - id: finder-show-hidden-files
+    title: Show hidden files in Finder
+    description: >-
+      Finder shows hidden files and folders, such as configuration files that apps
+      and scripts leave behind. You can also toggle them with Cmd+Shift+Period.
+    domain: preference
+    tier: expert
+    security_impact: neutral
+    check:
+      command: defaults read com.apple.finder AppleShowAllFiles
+      match: { type: equals, value: "1" }
+    apply: |
+      defaults write com.apple.finder AppleShowAllFiles -bool true
+      killall Finder || true
+    revert: |
+      defaults delete com.apple.finder AppleShowAllFiles
+      killall Finder || true
+    references:
+      - https://github.com/drduh/macOS-Security-and-Privacy-Guide#finder-options
+
+  - id: finder-empty-trash-after-30-days
+    title: Empty the Trash after 30 days
+    description: Finder permanently deletes items 30 days after they were moved to the Trash.
+    domain: preference
+    tier: expert
+    security_impact: neutral
+    check:
+      command: defaults read com.apple.finder FXRemoveOldTrashItems
+      match: { type: equals, value: "1" }
+    apply: |
+      defaults write com.apple.finder FXRemoveOldTrashItems -bool true
+      killall Finder || true
+    revert: |
+      defaults delete com.apple.finder FXRemoveOldTrashItems
+      killall Finder || true
+    references:
+      - https://support.apple.com/guide/mac-help/delete-files-and-folders-on-mac-mchlp1093/mac

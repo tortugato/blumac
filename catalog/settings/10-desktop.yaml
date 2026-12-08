@@ -1,0 +1,61 @@
+# Settings catalog: Desktop (Tweaks tab). Schema and conventions: docs/SPEC.md §5.
+group: Desktop
+settings:
+  - id: desktop-hide-icons
+    title: Hide all icons on the desktop
+    description: >-
+      The desktop shows only the wallpaper. Files you keep there stay in the
+      Desktop folder, where Finder still shows them.
+    domain: preference
+    tier: tweak
+    security_impact: neutral
+    check:
+      command: defaults read com.apple.finder CreateDesktop
+      match: { type: equals, value: "0" }
+    apply: |
+      defaults write com.apple.finder CreateDesktop -bool false
+      killall Finder || true
+    revert: |
+      defaults delete com.apple.finder CreateDesktop
+      killall Finder || true
+    references:
+      - https://macos-defaults.com/desktop/createdesktop.html
+
+  - id: desktop-hide-drives
+    title: Hide drives and servers on the desktop
+    description: >-
+      Internal and external drives, removable media and connected servers no longer
+      appear on the desktop. Finder's sidebar still lists them.
+    domain: preference
+    tier: tweak
+    security_impact: neutral
+    check:
+      command: |
+        defaults read com.apple.finder ShowHardDrivesOnDesktop
+        defaults read com.apple.finder ShowExternalHardDrivesOnDesktop
+        defaults read com.apple.finder ShowRemovableMediaOnDesktop
+        defaults read com.apple.finder ShowMountedServersOnDesktop
+      match:
+        type: equals
+        value: |-
+          0
+          0
+          0
+          0
+    apply: |
+      defaults write com.apple.finder ShowHardDrivesOnDesktop -bool false
+      defaults write com.apple.finder ShowExternalHardDrivesOnDesktop -bool false
+      defaults write com.apple.finder ShowRemovableMediaOnDesktop -bool false
+      defaults write com.apple.finder ShowMountedServersOnDesktop -bool false
+      killall Finder || true
+    revert: |
+      defaults delete com.apple.finder ShowHardDrivesOnDesktop
+      defaults delete com.apple.finder ShowExternalHardDrivesOnDesktop
+      defaults delete com.apple.finder ShowRemovableMediaOnDesktop
+      defaults delete com.apple.finder ShowMountedServersOnDesktop
+      killall Finder || true
+    references:
+      - https://macos-defaults.com/desktop/showharddrivesondesktop.html
+      - https://macos-defaults.com/desktop/showexternalharddrivesondesktop.html
+      - https://macos-defaults.com/desktop/showremovablemediaondesktop.html
+      - https://macos-defaults.com/desktop/showmountedserversondesktop.html

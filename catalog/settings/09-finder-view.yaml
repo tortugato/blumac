@@ -1,0 +1,100 @@
+# Settings catalog: Finder view (Tweaks tab). Schema and conventions: docs/SPEC.md §5.
+group: Finder View
+settings:
+  - id: finder-column-view
+    title: Open Finder windows in column view
+    description: >-
+      New Finder windows show folders in columns. Folders that remember their own
+      view keep it.
+    domain: preference
+    tier: tweak
+    security_impact: neutral
+    check:
+      command: defaults read com.apple.finder FXPreferredViewStyle
+      match: { type: equals, value: clmv }
+    apply: |
+      defaults write com.apple.finder FXPreferredViewStyle -string clmv
+      killall Finder || true
+    revert: |
+      defaults delete com.apple.finder FXPreferredViewStyle
+      killall Finder || true
+    references:
+      - https://macos-defaults.com/finder/fxpreferredviewstyle.html
+
+  - id: finder-status-bar
+    title: Show the status bar in Finder
+    description: Finder windows show the number of items and the free disk space at the bottom.
+    domain: preference
+    tier: tweak
+    security_impact: neutral
+    check:
+      command: defaults read com.apple.finder ShowStatusBar
+      match: { type: equals, value: "1" }
+    apply: |
+      defaults write com.apple.finder ShowStatusBar -bool true
+      killall Finder || true
+    revert: |
+      defaults delete com.apple.finder ShowStatusBar
+      killall Finder || true
+    references:
+      - https://macos-defaults.com/finder/showstatusbar.html
+
+  - id: finder-path-bar
+    title: Show the path bar at the bottom of Finder windows
+    description: >-
+      A bar at the bottom of each Finder window shows the path of the current folder,
+      such as Macintosh HD › Users › you › Documents, and each part can be clicked.
+      Same as View › Show Path Bar.
+    domain: preference
+    tier: tweak
+    security_impact: neutral
+    check:
+      command: defaults read com.apple.finder ShowPathbar
+      match: { type: equals, value: "1" }
+    apply: |
+      defaults write com.apple.finder ShowPathbar -bool true
+      killall Finder || true
+    revert: |
+      defaults delete com.apple.finder ShowPathbar
+      killall Finder || true
+    references:
+      - https://macos-defaults.com/finder/showpathbar.html
+
+  - id: finder-full-path-in-title
+    title: Show the full path in the Finder window title
+    description: >-
+      The title at the top of a Finder window shows the full path, such as
+      /Users/you/Documents, instead of only the folder name.
+    domain: preference
+    tier: tweak
+    security_impact: neutral
+    check:
+      command: defaults read com.apple.finder _FXShowPosixPathInTitle
+      match: { type: equals, value: "1" }
+    apply: |
+      defaults write com.apple.finder _FXShowPosixPathInTitle -bool true
+      killall Finder || true
+    revert: |
+      defaults delete com.apple.finder _FXShowPosixPathInTitle
+      killall Finder || true
+    references:
+      - https://nix-darwin.github.io/nix-darwin/manual/index.html#opt-system.defaults.finder._FXShowPosixPathInTitle
+      - https://github.com/mathiasbynens/dotfiles/blob/main/.macos
+
+  - id: finder-search-current-folder
+    title: Search the current folder in Finder
+    description: A search in a Finder window looks in that folder first instead of the whole Mac.
+    domain: preference
+    tier: tweak
+    security_impact: neutral
+    check:
+      command: defaults read com.apple.finder FXDefaultSearchScope
+      match: { type: equals, value: SCcf }
+    apply: |
+      defaults write com.apple.finder FXDefaultSearchScope -string SCcf
+      killall Finder || true
+    revert: |
+      defaults delete com.apple.finder FXDefaultSearchScope
+      killall Finder || true
+    references:
+      - https://macos-defaults.com/finder/fxdefaultsearchscope.html
