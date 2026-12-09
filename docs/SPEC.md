@@ -19,6 +19,7 @@ Inspired by Chris Titus's [WinUtil](https://github.com/ChrisTitusTech/winutil) a
 ## 3. Tech stack
 | Area | Choice |
 |---|---|
+| macOS | 26 and 27 (`settings.TestedMacOS`). The header shows the version; on others it warns *untested*, and everything still works |
 | Language | Go (latest stable) |
 | Terminal UI | [Bubble Tea](https://github.com/charmbracelet/bubbletea), Bubbles, Lip Gloss |
 | Catalogs | YAML embedded in the program with `go:embed` |
@@ -108,6 +109,7 @@ settings:
 The catalog started from 47 settings of the author's earlier private prototype. Each was reviewed against principle 1, the [drduh guide](https://github.com/drduh/macOS-Security-and-Privacy-Guide), the [NIST macOS Security Compliance Project](https://github.com/usnistgov/macos_security) (`tahoe` rules) and [sunknudsen's archived guides](https://github.com/sunknudsen/guides/tree/main/archive), and its check was tested on macOS 27:
 - **Dropped:** disabling automatic updates (lowers security); limiting FileVault to the current user and locking typing data (not reversible); QuickLook cache (unreliable check); Spotlight indexing (little gain); NTP via pool.ntp.org (no security gain); Telnet (removed from macOS); cold boot `pmset` tweaks (Intel only; Apple silicon keeps keys in the Secure Enclave); Bluetooth setup assistant and console login (no current source); Homebrew analytics (moves to the Apps screen).
 - **check-only:** FileVault, Gatekeeper, SIP, automatic security updates (incl. XProtect data), password right after sleep, automatic login off.
+- **macOS up to date** (check-only, added later): reads `RecommendedUpdates` and `LastSuccessfulDate` from `com.apple.SoftwareUpdate`, the result of macOS's own background check; blumac does not go online. Waiting updates are listed by name; a background check older than 14 days counts as unknown.
 - **Expert with a warning:** Bonjour advertisements (break AirPlay and AirPrint), signed-app firewall exceptions (break AirDrop).
 - **Lowers security (⚠, expert, never in a preset):** turning off Location Services and staying off the network while asleep (TCP keepalive), because both stop **Find My Mac** from locating, locking or erasing a lost Mac. Power Nap is a separate expert setting, which Find My does not need.
 - **`domain: preference`:** Finder tweaks (extensions, hidden files, auto-empty Trash).

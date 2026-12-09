@@ -12,7 +12,7 @@
 > 🚧 **Preview (0.x).** Works, but expect rough edges. See the [roadmap](docs/ROADMAP.md).
 
 ## Install
-blumac is one universal binary (Apple silicon and Intel) from [GitHub Releases](https://github.com/tortugato/blumac/releases). It is not signed or notarized by Apple yet, so check the download yourself.
+blumac runs on macOS 26 and 27. It is one universal binary (Apple silicon and Intel) from [GitHub Releases](https://github.com/tortugato/blumac/releases). It is not signed or notarized by Apple yet, so check the download yourself.
 
 > ⚠ **Don't trust any install method 100%.** blumac changes security settings and asks for admin rights. The safest way is to read the source and [build it yourself](#build-from-source). Next best is the verified install below. The quick start checks only the checksum, which comes from the same place as the download.
 

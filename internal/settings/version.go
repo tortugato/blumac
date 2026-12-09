@@ -5,6 +5,9 @@ import (
 	"strings"
 )
 
+// TestedMacOS is the range of macOS versions the catalog is tested on; blumac warns on others.
+var TestedMacOS = VersionRange{Min: "26", Max: "27"}
+
 // Supports reports whether the range includes the macOS version (e.g. "27.2.1").
 // Bounds are inclusive and as precise as written: max "14" includes 14.6.
 // An unknown version ("") is treated as supported.

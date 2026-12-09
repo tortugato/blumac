@@ -5,6 +5,8 @@ import (
 	"strings"
 
 	"charm.land/lipgloss/v2"
+
+	"github.com/tortugato/blumac/internal/settings"
 )
 
 const (
@@ -12,10 +14,29 @@ const (
 	tabSeparator = "│"
 )
 
-// header shows the app name and the tab bar, e.g. "blumac dev   1 Settings │ 2 Apps".
+// header shows the app name and the tab bar, e.g. "blumac dev   1 Settings │ 2 Apps",
+// and the macOS version on the right when it fits.
 func (a app) header() string {
 	separator := mutedStyle.Render(tabSeparator)
-	return a.brand() + tabBarGap + strings.Join(a.tabLabels(), separator)
+	left := a.brand() + tabBarGap + strings.Join(a.tabLabels(), separator)
+	right := a.macOSLabel()
+	gap := a.width - 2*horizontalPadding - lipgloss.Width(left) - lipgloss.Width(right)
+	if right == "" || gap < len(tabBarGap) {
+		return left
+	}
+	return left + strings.Repeat(" ", gap) + right
+}
+
+// macOSLabel is this Mac's macOS version, with a warning if blumac was not tested on it.
+func (a app) macOSLabel() string {
+	switch {
+	case a.macOS == "":
+		return ""
+	case !settings.TestedMacOS.Supports(a.macOS):
+		tested := settings.TestedMacOS.Min + "–" + settings.TestedMacOS.Max
+		return noticeStyle.Render("macOS " + a.macOS + " · untested, blumac supports " + tested)
+	}
+	return mutedStyle.Render("macOS " + a.macOS)
 }
 
 // brand is the app name and version, plus a badge in dry-run mode.

@@ -57,7 +57,9 @@ func Run(options Options) error {
 		newSettingsScreen(session, tweaksTab, settingsCatalog, engine, keepingAlive),
 		newAppsScreen(session, appsCatalog, options.DryRun),
 	}
-	_, err = tea.NewProgram(newApp(options, tabs)).Run()
+	model := newApp(options, tabs)
+	model.macOS = engine.Checker.MacOS
+	_, err = tea.NewProgram(model).Run()
 	return err
 }
 
@@ -79,6 +81,7 @@ type app struct {
 	active  int
 	width   int
 	height  int
+	macOS   string // product version of this Mac, e.g. "27.2.1"; empty if unknown
 }
 
 func newApp(options Options, tabs []screen) app {

@@ -387,8 +387,14 @@ settings:
     check:
       command: defaults read com.apple.sharingd DiscoverableMode
       match: { type: equals, value: "Off" }
-    apply: defaults write com.apple.sharingd DiscoverableMode -string Off
-    revert: defaults delete com.apple.sharingd DiscoverableMode
+    # sharingd reads the key only at start (tested on 27).
+    apply: |
+      defaults write com.apple.sharingd DiscoverableMode -string Off
+      killall sharingd 2>/dev/null || true
+    # Without the key sharingd uses its default, Contacts Only.
+    revert: |
+      defaults delete com.apple.sharingd DiscoverableMode
+      killall sharingd 2>/dev/null || true
     references:
       - https://support.apple.com/119857
       - https://github.com/usnistgov/macos_security/blob/tahoe/rules/os/os_airdrop_disable.yaml
