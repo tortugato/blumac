@@ -67,6 +67,7 @@ type screen interface {
 	Title() string
 	Help() string
 	Busy() bool      // work is running that must not be cut off by q
+	Typing() bool    // a text field is being edited: keys are text, not shortcuts
 	Message() string // one line above the footer, e.g. progress or an outcome
 	Update(msg tea.Msg) (screen, tea.Cmd)
 	View() string
@@ -99,6 +100,10 @@ func (a app) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		a.width, a.height = msg.Width, msg.Height
 		return a.resizeTabs(msg), nil
 	case tea.KeyPressMsg:
+		// While a field is edited (e.g. the password), q, tab and 1-3 are text; only ctrl+c quits.
+		if a.tabs[a.active].Typing() && msg.String() != "ctrl+c" {
+			return a.updateTab(a.active, msg)
+		}
 		if updated, cmd, handled := a.handleGlobalKey(msg.String()); handled {
 			return updated, cmd
 		}

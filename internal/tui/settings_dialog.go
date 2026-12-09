@@ -36,9 +36,10 @@ func (s settingsScreen) dialogInput(msg tea.Msg) settingsScreen {
 	return s
 }
 
-func (s settingsScreen) editing() bool {
-	return s.dialog != nil && s.dialog.field != nil && s.dialog.field.editing
-}
+func (s settingsScreen) editing() bool { return s.dialog.editing() }
+
+// Typing reports whether a dialog field is being edited, so app-wide shortcuts stay text.
+func (s settingsScreen) Typing() bool { return s.editing() }
 
 // dialogAction runs what a dialog key or button does.
 func (s settingsScreen) dialogAction(key string) (screen, tea.Cmd) {
