@@ -82,6 +82,32 @@ settings:
       - https://github.com/usnistgov/macos_security/blob/tahoe/rules/os/os_config_data_install_enforce.yaml
       - https://support.apple.com/guide/security/protecting-against-malware-sec469d47bd8
 
+  - id: updates-automatic
+    title: macOS and App Store updates install automatically
+    title_not_met: macOS or App Store updates do not install automatically
+    description: >-
+      Besides security responses, macOS updates and app updates from the App Store
+      should install automatically, so fixes arrive without waiting for you. Turn them
+      on in System Settings › General › Software Update › Automatic Updates.
+    domain: security
+    tier: check-only
+    optional: true
+    security_impact: raises
+    check:
+      # macOS updates, then App Store apps; a missing key counts as off.
+      command: |
+        defaults_or 0 read /Library/Preferences/com.apple.SoftwareUpdate AutomaticallyInstallMacOSUpdates
+        defaults_or 0 read /Library/Preferences/com.apple.commerce AutoUpdate
+      match:
+        type: equals
+        value: |-
+          1
+          1
+    references:
+      - https://github.com/usnistgov/macos_security/blob/tahoe/rules/system_settings/system_settings_install_macos_updates_enforce.yaml
+      - https://github.com/usnistgov/macos_security/blob/tahoe/rules/os/os_software_update_app_update_enforce.yaml
+      - https://support.apple.com/guide/mac-help/keep-your-mac-up-to-date-mchlpx1065/mac
+
   - id: lockdown-mode
     title: Lockdown Mode is on
     title_not_met: Lockdown Mode is off

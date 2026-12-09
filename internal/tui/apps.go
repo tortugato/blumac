@@ -93,6 +93,9 @@ func (s appsScreen) Help() string {
 // Busy reports whether apps are being installed or removed; blumac does not quit with q meanwhile.
 func (s appsScreen) Busy() bool { return s.run != nil }
 
+// Typing reports whether the password field is being edited, so app-wide shortcuts stay text.
+func (s appsScreen) Typing() bool { return s.dialog.editing() }
+
 // Init asks brew for the status of all apps in the background.
 func (s appsScreen) Init() tea.Cmd {
 	if !s.hasBrew {

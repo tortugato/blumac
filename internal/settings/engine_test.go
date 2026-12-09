@@ -85,6 +85,9 @@ var multiStateSettings = []string{
 	"wake-network-access-disable",
 	"power-nap-disable",
 	"sleep-network-off",
+	"media-sharing-disable",
+	"hot-corners-secure",
+	"home-folder-private",
 }
 
 // usesRecord finds the recorded state in a script: directly or through a shell helper.

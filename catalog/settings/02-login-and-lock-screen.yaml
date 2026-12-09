@@ -99,3 +99,37 @@ settings:
     revert: defaults write /Library/Preferences/com.apple.loginwindow GuestEnabled -bool true
     references:
       - https://github.com/usnistgov/macos_security/blob/tahoe/rules/system_settings/system_settings_guest_account_disable.yaml
+
+  - id: hot-corners-secure
+    title: Remove hot corners that turn off the screen saver
+    description: >-
+      A hot corner set to "Disable Screen Saver" keeps your Mac from locking while
+      the pointer is there. This setting sets such corners to no action; other hot
+      corners stay as they are.
+    domain: security
+    tier: recommended
+    security_impact: raises
+    check:
+      # Prints the corners set to 6 (Disable Screen Saver), which revert restores; a missing key means no action.
+      command: |
+        corners=
+        for corner in tl tr bl br; do
+          action=$(defaults_or 1 read com.apple.dock "wvous-$corner-corner")
+          if [ "$action" = 6 ]; then corners="$corners $corner"; fi
+        done
+        echo "${corners:-none}"
+      match: { type: equals, value: none }
+    apply: |
+      for corner in tl tr bl br; do
+        action=$(defaults_or 1 read com.apple.dock "wvous-$corner-corner")
+        if [ "$action" = 6 ]; then defaults write com.apple.dock "wvous-$corner-corner" -int 1; fi
+      done
+      killall Dock
+    revert: |
+      for corner in $BLUMAC_PREVIOUS; do
+        case $corner in none) continue ;; tl | tr | bl | br) ;; *) echo "unexpected recorded corner" >&2; exit 1 ;; esac
+        defaults write com.apple.dock "wvous-$corner-corner" -int 6
+      done
+      killall Dock
+    references:
+      - https://github.com/usnistgov/macos_security/blob/tahoe/rules/system_settings/system_settings_hot_corners_secure.yaml

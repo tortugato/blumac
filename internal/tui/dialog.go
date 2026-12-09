@@ -39,6 +39,11 @@ type dialog struct {
 }
 
 // lines renders the dialog content (without its box) for the given width.
+// editing reports whether d is open with a field being edited.
+func (d *dialog) editing() bool {
+	return d != nil && d.field != nil && d.field.editing
+}
+
 func (d dialog) lines(width int) []string {
 	lines := []string{cursorStyle.Render(d.title), ""}
 	for _, line := range d.body {
