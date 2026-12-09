@@ -108,6 +108,44 @@ settings:
       - https://github.com/usnistgov/macos_security/blob/tahoe/rules/os/os_software_update_app_update_enforce.yaml
       - https://support.apple.com/guide/mac-help/keep-your-mac-up-to-date-mchlpx1065/mac
 
+  - id: macos-up-to-date
+    title: macOS is up to date
+    title_not_met: A macOS update is waiting
+    description: >-
+      Updates close security holes that are often already known and exploited.
+      Install waiting updates in System Settings › General › Software Update. blumac
+      reads the result of macOS's own background check and does not go online; if
+      that check has not run for 14 days, the status counts as unknown.
+    domain: security
+    tier: check-only
+    security_impact: raises
+    check:
+      # Prints "up to date", the names of the waiting updates, or when macOS last checked.
+      command: |
+        plist=/Library/Preferences/com.apple.SoftwareUpdate.plist
+        last=$(plutil -extract LastSuccessfulDate raw -o - "$plist")
+        checked=$(date -j -u -f %Y-%m-%dT%H:%M:%SZ "$last" +%s)
+        now=$(date -u +%s)
+        if [ $((now - checked)) -gt 1209600 ]; then
+          echo "macOS last checked for updates on $last"
+          exit 0
+        fi
+        count=$(plutil -extract RecommendedUpdates raw -o - "$plist")
+        case $count in '' | *[!0-9]*) exit 1 ;; esac
+        if [ "$count" -eq 0 ]; then
+          echo up to date
+          exit 0
+        fi
+        i=0
+        while [ "$i" -lt "$count" ]; do
+          plutil -extract "RecommendedUpdates.$i.Display Name" raw -o - "$plist" 2>/dev/null || echo "update $((i + 1))"
+          i=$((i + 1))
+        done
+      match: { type: equals, value: up to date }
+    references:
+      - https://support.apple.com/guide/mac-help/keep-your-mac-up-to-date-mchlpx1065/mac
+      - https://support.apple.com/100100
+
   - id: lockdown-mode
     title: Lockdown Mode is on
     title_not_met: Lockdown Mode is off

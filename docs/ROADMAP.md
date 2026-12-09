@@ -45,6 +45,15 @@ Until v1.0, work is committed directly to `develop` in larger commits that each 
 ## Settings batch 1
 - 14 settings from the NIST mSCP `tahoe` rules: sharing services off (Screen Sharing, SMB and its guest access, Remote Apple Events, Content Caching, Media Sharing, Apache, UUCP, NFS), AirPlay Receiver off (expert), private home folder, safe hot corners; checks for automatic updates and Internet Sharing
 
+## macOS versions
+- Support macOS 26 and 27: the header shows the version and warns on untested ones; the catalog is checked for differences between both
+- *macOS is up to date* check from macOS's own background update check (no network)
+
+## Settings batch 2 (macOS 27)
+- SSH post-quantum key exchange check (`mlkem768x25519-sha256`, min 27)
+- Message summaries off
+- Privacy permissions overview from `tccutil list`
+
 ## Phase 5 – Distribution → v1.0.0
 - `install.sh`, demo GIF
 - Release PR `develop` → `main`; the merge publishes `v1.0.0`

@@ -1,9 +1,11 @@
 package tui
 
 import (
+	"strings"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
 )
 
 // typingTab is a tab that records the keys it gets.
@@ -55,5 +57,26 @@ func TestTypingKeepsShortcutsAsText(t *testing.T) {
 	model, _ := a.Update(keyPress("2", '2'))
 	if model.(app).active != 1 {
 		t.Error("2 did not switch to the second tab while not typing")
+	}
+}
+
+// The header names the macOS version and warns outside the tested range.
+func TestMacOSLabel(t *testing.T) {
+	tests := []struct {
+		macOS    string
+		warning  bool
+		wantText string
+	}{
+		{"27.2.1", false, "macOS 27.2.1"},
+		{"26.0", false, "macOS 26.0"},
+		{"25.6", true, "untested"},
+		{"28.0", true, "untested"},
+		{"", false, ""},
+	}
+	for _, test := range tests {
+		label := ansi.Strip(app{macOS: test.macOS}.macOSLabel())
+		if !strings.Contains(label, test.wantText) || strings.Contains(label, "untested") != test.warning {
+			t.Errorf("macOSLabel(%q) = %q, want %q (warning %v)", test.macOS, label, test.wantText, test.warning)
+		}
 	}
 }
