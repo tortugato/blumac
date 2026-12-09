@@ -57,6 +57,265 @@ settings:
     references:
       - https://github.com/usnistgov/macos_security/blob/tahoe/rules/os/os_tftpd_disable.yaml
 
+  - id: screen-sharing-disable
+    title: Turn off Screen Sharing
+    description: >-
+      Nobody can see or control your screen over the network, including with Apple
+      Remote Desktop. Off by default; this setting turns it off again if it was enabled.
+    domain: security
+    tier: recommended
+    security_impact: raises
+    requires_admin: true
+    check:
+      command: |
+        overrides=$(launchctl print-disabled system)
+        case $overrides in
+        *'"com.apple.screensharing" => enabled'*) echo enabled ;;
+        *"disabled services"*) echo not enabled ;;
+        *) exit 1 ;;
+        esac
+      match: { type: equals, value: not enabled }
+    apply: |
+      launchctl bootout system/com.apple.screensharing 2>/dev/null || true
+      launchctl disable system/com.apple.screensharing
+    revert: |
+      launchctl enable system/com.apple.screensharing
+      launchctl bootstrap system /System/Library/LaunchDaemons/com.apple.screensharing.plist
+    references:
+      - https://github.com/usnistgov/macos_security/blob/tahoe/rules/system_settings/system_settings_screen_sharing_disable.yaml
+      - https://support.apple.com/guide/mac-help/turn-screen-sharing-on-or-off-mh11848/mac
+
+  - id: file-sharing-disable
+    title: Turn off File Sharing (SMB server)
+    description: >-
+      Other computers cannot open folders on your Mac over the network. Connecting
+      to file servers from your Mac still works. Off by default; this setting turns
+      it off again if it was enabled.
+    warning: Shared folders on this Mac, including Time Machine backups to it, stop working.
+    domain: security
+    tier: recommended
+    security_impact: raises
+    requires_admin: true
+    check:
+      command: |
+        overrides=$(launchctl print-disabled system)
+        case $overrides in
+        *'"com.apple.smbd" => enabled'*) echo enabled ;;
+        *"disabled services"*) echo not enabled ;;
+        *) exit 1 ;;
+        esac
+      match: { type: equals, value: not enabled }
+    apply: |
+      launchctl bootout system/com.apple.smbd 2>/dev/null || true
+      launchctl disable system/com.apple.smbd
+    revert: |
+      launchctl enable system/com.apple.smbd
+      launchctl bootstrap system /System/Library/LaunchDaemons/com.apple.smbd.plist
+    references:
+      - https://github.com/usnistgov/macos_security/blob/tahoe/rules/system_settings/system_settings_smbd_disable.yaml
+      - https://support.apple.com/guide/mac-help/set-up-file-sharing-on-mac-mh17131/mac
+
+  - id: smb-guest-access-disable
+    title: Turn off guest access to shared folders
+    description: >-
+      If File Sharing is on, only users with an account on this Mac can open its
+      shared folders. Off by default.
+    domain: security
+    tier: recommended
+    security_impact: raises
+    requires_admin: true
+    check:
+      # sysadminctl logs its status to stderr, after a timestamp and process prefix.
+      command: sysadminctl -smbGuestAccess status 2>&1 | sed 's/^.*\] //'
+      match: { type: contains, value: SMB guest access disabled }
+    apply: sysadminctl -smbGuestAccess off
+    revert: sysadminctl -smbGuestAccess on
+    references:
+      - https://github.com/usnistgov/macos_security/blob/tahoe/rules/system_settings/system_settings_guest_access_smb_disable.yaml
+
+  - id: remote-apple-events-disable
+    title: Turn off Remote Apple Events
+    description: >-
+      Apps on other computers cannot send Apple Events to control apps on your Mac.
+      Off by default; this setting turns it off again if it was enabled.
+    domain: security
+    tier: recommended
+    security_impact: raises
+    requires_admin: true
+    check:
+      command: |
+        overrides=$(launchctl print-disabled system)
+        case $overrides in
+        *'"com.apple.AEServer" => enabled'*) echo enabled ;;
+        *"disabled services"*) echo not enabled ;;
+        *) exit 1 ;;
+        esac
+      match: { type: equals, value: not enabled }
+    apply: |
+      launchctl bootout system/com.apple.AEServer 2>/dev/null || true
+      launchctl disable system/com.apple.AEServer
+    revert: |
+      launchctl enable system/com.apple.AEServer
+      launchctl bootstrap system /System/Library/LaunchDaemons/com.apple.eppc.plist
+    references:
+      - https://github.com/usnistgov/macos_security/blob/tahoe/rules/system_settings/system_settings_rae_disable.yaml
+
+  - id: content-caching-disable
+    title: Turn off Content Caching
+    description: >-
+      Your Mac does not store and pass on Apple software updates and iCloud data to
+      other devices on the network. Off by default.
+    domain: security
+    tier: recommended
+    security_impact: raises
+    requires_admin: true
+    check:
+      # A missing key means content caching was never turned on.
+      command: defaults_or 0 read /Library/Preferences/com.apple.AssetCache.plist Activated
+      match: { type: equals, value: "0" }
+    apply: AssetCacheManagerUtil deactivate
+    revert: AssetCacheManagerUtil activate
+    references:
+      - https://github.com/usnistgov/macos_security/blob/tahoe/rules/system_settings/system_settings_content_caching_disable.yaml
+      - https://support.apple.com/guide/deployment/depfaba5bc52/web
+
+  - id: media-sharing-disable
+    title: Turn off Media Sharing
+    description: >-
+      Your music and videos are not shared with other devices on the network (Home
+      Sharing and sharing to guests). Off by default.
+    domain: privacy
+    tier: recommended
+    security_impact: raises
+    check:
+      # Home Sharing, then sharing to guests; a missing key means off.
+      command: |
+        defaults_or 0 read com.apple.amp.mediasharingd home-sharing-enabled
+        defaults_or 0 read com.apple.amp.mediasharingd public-sharing-enabled
+      match:
+        type: equals
+        value: |-
+          0
+          0
+    apply: |
+      defaults write com.apple.amp.mediasharingd home-sharing-enabled -int 0
+      defaults write com.apple.amp.mediasharingd public-sharing-enabled -int 0
+      killall mediasharingd 2>/dev/null || true
+    revert: |
+      home=$(previous_line 1)
+      public=$(previous_line 2)
+      case "$home$public" in *[!01]*) echo "unexpected recorded state" >&2; exit 1 ;; esac
+      defaults write com.apple.amp.mediasharingd home-sharing-enabled -int "${home:-0}"
+      defaults write com.apple.amp.mediasharingd public-sharing-enabled -int "${public:-0}"
+      killall mediasharingd 2>/dev/null || true
+    references:
+      - https://github.com/usnistgov/macos_security/blob/tahoe/rules/system_settings/system_settings_media_sharing_disabled.yaml
+
+  - id: httpd-disable
+    title: Turn off the built-in web server (Apache)
+    description: >-
+      The Apache web server that comes with macOS does not run. Off by default; this
+      setting turns it off again if it was enabled.
+    domain: security
+    tier: recommended
+    security_impact: raises
+    requires_admin: true
+    check:
+      command: |
+        overrides=$(launchctl print-disabled system)
+        case $overrides in
+        *'"org.apache.httpd" => enabled'*) echo enabled ;;
+        *"disabled services"*) echo not enabled ;;
+        *) exit 1 ;;
+        esac
+      match: { type: equals, value: not enabled }
+    apply: |
+      launchctl bootout system/org.apache.httpd 2>/dev/null || true
+      launchctl disable system/org.apache.httpd
+    revert: |
+      launchctl enable system/org.apache.httpd
+      launchctl bootstrap system /System/Library/LaunchDaemons/org.apache.httpd.plist
+    references:
+      - https://github.com/usnistgov/macos_security/blob/tahoe/rules/os/os_httpd_disable.yaml
+
+  - id: uucp-disable
+    title: Turn off the UUCP service
+    description: >-
+      UUCP is an old file transfer service that nobody needs today. Off by default;
+      this setting turns it off again if it was enabled.
+    domain: security
+    tier: recommended
+    security_impact: raises
+    requires_admin: true
+    check:
+      command: |
+        overrides=$(launchctl print-disabled system)
+        case $overrides in
+        *'"com.apple.uucp" => enabled'*) echo enabled ;;
+        *"disabled services"*) echo not enabled ;;
+        *) exit 1 ;;
+        esac
+      match: { type: equals, value: not enabled }
+    apply: |
+      launchctl bootout system/com.apple.uucp 2>/dev/null || true
+      launchctl disable system/com.apple.uucp
+    revert: |
+      launchctl enable system/com.apple.uucp
+      launchctl bootstrap system /System/Library/LaunchDaemons/com.apple.uucp.plist
+    references:
+      - https://github.com/usnistgov/macos_security/blob/tahoe/rules/os/os_uucp_disable.yaml
+
+  - id: nfsd-disable
+    title: Turn off the NFS server
+    description: >-
+      Your Mac cannot share folders over NFS. macOS starts the NFS server only when
+      /etc/exports exists; this setting turns it off for good.
+    domain: security
+    tier: recommended
+    security_impact: raises
+    requires_admin: true
+    check:
+      # Unlike the services above, nfsd is enabled by default and waits for /etc/exports.
+      command: |
+        overrides=$(launchctl print-disabled system)
+        case $overrides in
+        *'"com.apple.nfsd" => disabled'*) echo disabled ;;
+        *"disabled services"*) echo not disabled ;;
+        *) exit 1 ;;
+        esac
+      match: { type: equals, value: disabled }
+    apply: |
+      launchctl bootout system/com.apple.nfsd 2>/dev/null || true
+      launchctl disable system/com.apple.nfsd
+    revert: |
+      launchctl enable system/com.apple.nfsd
+      launchctl bootstrap system /System/Library/LaunchDaemons/com.apple.nfsd.plist
+    references:
+      - https://github.com/usnistgov/macos_security/blob/tahoe/rules/os/os_nfsd_disable.yaml
+
+  - id: internet-sharing-off
+    title: Internet Sharing is off
+    title_not_met: Internet Sharing is on
+    description: >-
+      Internet Sharing turns your Mac into a router for other devices. Turn it off in
+      System Settings › General › Sharing.
+    domain: security
+    tier: check-only
+    security_impact: raises
+    check:
+      # No NAT configuration means Internet Sharing was never turned on.
+      command: |
+        nat=$(defaults_or none read /Library/Preferences/SystemConfiguration/com.apple.nat NAT)
+        if [ "$nat" = none ]; then
+          echo off
+        else
+          /usr/libexec/PlistBuddy -c 'Print :NAT:Enabled' /Library/Preferences/SystemConfiguration/com.apple.nat.plist
+        fi
+      match: { type: regex, value: "^(off|0|false)$" }
+    references:
+      - https://github.com/usnistgov/macos_security/blob/tahoe/rules/system_settings/system_settings_internet_sharing_disable.yaml
+      - https://support.apple.com/guide/mac-help/share-internet-connection-mac-network-users-mchlp1540/mac
+
   - id: printer-sharing-disable
     title: Turn off printer sharing
     description: Other computers on the network cannot use the printers connected to your Mac.
@@ -133,6 +392,37 @@ settings:
     references:
       - https://support.apple.com/119857
       - https://github.com/usnistgov/macos_security/blob/tahoe/rules/os/os_airdrop_disable.yaml
+
+  - id: airplay-receiver-disable
+    title: Turn off AirPlay Receiver
+    description: >-
+      Other devices cannot stream to your Mac, and it stops listening on the AirPlay
+      ports. On by default. Change it back in System Settings › General › AirDrop &
+      Handoff.
+    warning: You can no longer AirPlay from an iPhone or another Mac to this Mac.
+    domain: security
+    tier: expert
+    security_impact: raises
+    check:
+      # macOS 27 spells the key correctly, macOS 26 and older as "Reciever". Missing means on.
+      command: |
+        enabled=$(defaults_or missing -currentHost read com.apple.controlcenter AirplayReceiverEnabled)
+        if [ "$enabled" = missing ]; then
+          enabled=$(defaults_or 1 -currentHost read com.apple.controlcenter AirplayRecieverEnabled)
+        fi
+        echo "$enabled"
+      match: { type: equals, value: "0" }
+    apply: |
+      defaults -currentHost write com.apple.controlcenter AirplayReceiverEnabled -bool false
+      defaults -currentHost write com.apple.controlcenter AirplayRecieverEnabled -bool false
+      killall ControlCenter 2>/dev/null || true
+    revert: |
+      defaults -currentHost delete com.apple.controlcenter AirplayReceiverEnabled 2>/dev/null || true
+      defaults -currentHost delete com.apple.controlcenter AirplayRecieverEnabled 2>/dev/null || true
+      killall ControlCenter 2>/dev/null || true
+    references:
+      - https://github.com/usnistgov/macos_security/blob/tahoe/rules/system_settings/system_settings_airplay_receiver_disable.yaml
+      - https://support.apple.com/guide/mac-help/use-your-mac-as-an-airplay-receiver-mchl4ec6e7ad/mac
 
   - id: multicast-advertisements-disable
     title: Stop advertising services on the network (Bonjour)

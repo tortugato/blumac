@@ -102,3 +102,23 @@ settings:
       - https://github.com/drduh/macOS-Security-and-Privacy-Guide#keyboard-entry
       - https://support.apple.com/guide/terminal/use-secure-keyboard-entry-trml109
       - https://github.com/usnistgov/macos_security/blob/tahoe/rules/os/os_terminal_secure_keyboard_enable.yaml
+
+  - id: home-folder-private
+    title: Make your home folder private
+    description: >-
+      Other users on this Mac cannot list or open the files in your home folder.
+      They can no longer use your Public folder or its Drop Box either.
+    domain: security
+    tier: recommended
+    security_impact: raises
+    check:
+      # Prints the permissions (which revert restores); 711 still hides the contents.
+      command: stat -f %Lp "$HOME"
+      match: { type: regex, value: "^7(00|11)$" }
+    apply: chmod og-rwx "$HOME"
+    revert: |
+      # 750 is the macOS default, also without a record.
+      case ${BLUMAC_PREVIOUS:-750} in [0-7][0-7][0-7]) ;; *) echo "unexpected recorded permissions" >&2; exit 1 ;; esac
+      chmod "${BLUMAC_PREVIOUS:-750}" "$HOME"
+    references:
+      - https://github.com/usnistgov/macos_security/blob/tahoe/rules/os/os_home_folders_secure.yaml
