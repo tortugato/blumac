@@ -23,6 +23,19 @@ jobs:
     name: CI
     runs-on: macos-26
     steps:
+      # main only takes release PRs from this repo's develop. Others (forks, Dependabot
+      # security updates) fail here, so they can't be merged by accident: retarget to develop.
+      - name: Check PR target
+        if: github.event_name == 'pull_request' && github.base_ref == 'main'
+        env:
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          if [ "$HEAD_REPO" != "$GITHUB_REPOSITORY" ] || [ "$HEAD_REF" != develop ]; then
+            echo "::error::Pull requests go into develop. main only takes release PRs from develop: change the base branch to develop."
+            exit 1
+          fi
+
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
