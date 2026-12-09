@@ -12,7 +12,17 @@
 > 🚧 **Preview (0.x).** Works, but expect rough edges. See the [roadmap](docs/ROADMAP.md).
 
 ## Install
-blumac is one universal binary (Apple silicon and Intel) from [GitHub Releases](https://github.com/tortugato/blumac/releases). It is not signed or notarized by Apple yet, so check the download yourself:
+blumac is one universal binary (Apple silicon and Intel) from [GitHub Releases](https://github.com/tortugato/blumac/releases). It is not signed or notarized by Apple yet, so check the download yourself.
+
+> ⚠ **Don't trust any install method 100%.** blumac changes security settings and asks for admin rights. The safest way is to read the source and [build it yourself](#build-from-source). Next best is the verified install below. The quick start checks only the checksum, which comes from the same place as the download.
+
+**Quick start:** download to a temporary folder, check the checksum, start. Add `--dry-run` to only run the checks.
+
+```sh
+v=0.1.0; a=blumac_${v}_darwin_universal.tar.gz; u=https://github.com/tortugato/blumac/releases/download/v$v; d=$(mktemp -d) && cd "$d" && curl -fsSL -O "$u/$a" -O "$u/checksums.txt" && shasum -a 256 -c --ignore-missing checksums.txt && tar -xzf "$a" && ./blumac
+```
+
+**Verified install:** also checks that GitHub Actions built the archive from this repository.
 
 ```sh
 version=0.1.0
@@ -28,6 +38,16 @@ mkdir blumac && tar -xzf "$archive" -C blumac
 - `shasum` checks that the archive matches the release's checksums.
 - `gh attestation verify` (needs the [GitHub CLI](https://cli.github.com)) checks that GitHub Actions built the archive from this repository.
 - If you downloaded with a browser, macOS blocks the unsigned binary; remove the quarantine flag first: `xattr -d com.apple.quarantine blumac/blumac`.
+
+### Build from source
+Needs Go (version in `go.mod`). Review the code at the release tag, then build:
+
+```sh
+git clone --branch v0.1.0 https://github.com/tortugato/blumac.git
+cd blumac
+go build -ldflags "-X main.version=0.1.0" -o blumac ./cmd/blumac
+./blumac
+```
 
 ## What it will do
 - **Settings:** see the live security and privacy status of your Mac. Apply the *Recommended* or *Expert* preset, or choose settings yourself. Every change shows its exact command and can be undone.

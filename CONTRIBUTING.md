@@ -29,7 +29,7 @@ Settings live in `catalog/settings/`, one file per group. Add a new entry to the
 1. Fork the repo and create a branch from `develop`: `feature/<short-name>`, `fix/<short-name>` or `docs/<short-name>`.
 2. Use [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`, `chore:` …). They decide the next version number: `fix` → patch, `feat` → minor, `!` → major.
 3. Run the checks locally: `go test ./...` and `golangci-lint run`.
-4. Open a PR **into `develop`**, fill in the template and make sure CI passes.
+4. Open a PR **into `develop`** (GitHub suggests `main`, the default branch: change the base), fill in the template and make sure CI passes. CI fails PRs into `main`.
 5. A maintainer reviews it. PRs are squash-merged.
 
 Releases: `develop` is merged into `main` by a release PR. The merge tags `vX.Y.Z` and publishes the release automatically.
