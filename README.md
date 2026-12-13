@@ -70,6 +70,18 @@ go test ./...                  # tests, including catalog validation
 golangci-lint run              # lint (CI uses v2.15.0)
 ```
 
+Single settings from the command line, e.g. to test a catalog entry (`blumac -h` for all options):
+
+```sh
+go run ./cmd/blumac list                       # all settings with their IDs
+go run ./cmd/blumac info <id>                  # what the detail view shows, with the current state
+go run ./cmd/blumac check <id>...              # exits 1 if one is not applied
+go run ./cmd/blumac apply --backup b.json <id> # saves the state before to a new b.json, then applies
+go run ./cmd/blumac revert --backup b.json <id>
+```
+
+Settings that need admin rights work only in the TUI for now. Without `--backup` nothing is saved, so `revert` can only turn back tweaks; security and privacy settings need the backup from `apply`.
+
 ### Settings and Tweaks tabs
 Both tabs work the same way; Tweaks starts with nothing selected, and its preset button switches between *None* and *All*.
 

@@ -42,6 +42,10 @@ Until v1.0, work is committed directly to `develop` in larger commits that each 
 - Release workflow: no persisted credentials, deploy key only in the tag step, no Go cache
 - First release PR `develop` → `main`; the merge publishes `v0.1.0`
 
+## Command line
+- `blumac list`, `info`, `check`, `apply`, `revert` for single settings, e.g. to test catalog entries; `--backup FILE` carries the state before from apply to revert
+- Later: admin settings from the command line (sudo password prompt in the terminal)
+
 ## Settings batch 1
 - 14 settings from the NIST mSCP `tahoe` rules: sharing services off (Screen Sharing, SMB and its guest access, Remote Apple Events, Content Caching, Media Sharing, Apache, UUCP, NFS), AirPlay Receiver off (expert), private home folder, safe hot corners; checks for automatic updates and Internet Sharing
 
