@@ -108,6 +108,15 @@ type groupFile struct {
 	Settings []Setting `yaml:"settings"`
 }
 
+// LoadEmbedded loads the settings catalog built into blumac.
+func LoadEmbedded() ([]Setting, error) {
+	files, err := catalog.SettingsFiles()
+	if err != nil {
+		return nil, fmt.Errorf("read settings catalog: %w", err)
+	}
+	return Load(files)
+}
+
 // Load parses and validates the settings catalog files, in file order.
 func Load(files []catalog.File) ([]Setting, error) {
 	var settings []Setting

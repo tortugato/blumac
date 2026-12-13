@@ -3,7 +3,6 @@ package tui
 
 import (
 	"context"
-	"fmt"
 	"strconv"
 	"strings"
 
@@ -31,11 +30,7 @@ type Options struct {
 
 // Run loads the catalogs, starts the terminal UI and blocks until the user quits.
 func Run(options Options) error {
-	files, err := catalog.SettingsFiles()
-	if err != nil {
-		return fmt.Errorf("read settings catalog: %w", err)
-	}
-	settingsCatalog, err := settings.Load(files)
+	settingsCatalog, err := settings.LoadEmbedded()
 	if err != nil {
 		return err
 	}

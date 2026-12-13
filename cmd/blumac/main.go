@@ -2,10 +2,12 @@
 package main
 
 import (
+	"context"
 	"flag"
 	"fmt"
 	"os"
 
+	"github.com/tortugato/blumac/internal/cli"
 	"github.com/tortugato/blumac/internal/privilege"
 	"github.com/tortugato/blumac/internal/tui"
 )
@@ -18,8 +20,16 @@ func main() {
 	if len(os.Args) == 2 && os.Args[1] == privilege.HelperArg {
 		os.Exit(privilege.ServeHelper())
 	}
+	// Subcommands for single settings, e.g. "blumac apply <id>": see cli.Usage.
+	if cli.IsCommand(os.Args[1:]) {
+		os.Exit(cli.Run(context.Background(), os.Args[1:], os.Stdout, os.Stderr))
+	}
 	showVersion := flag.Bool("version", false, "print the version and exit")
 	dryRun := flag.Bool("dry-run", false, "check settings, but never change anything")
+	flag.Usage = func() {
+		_, _ = fmt.Fprint(flag.CommandLine.Output(), cli.Usage+"Options of the terminal UI:\n")
+		flag.PrintDefaults()
+	}
 	flag.Parse()
 
 	if *showVersion {
