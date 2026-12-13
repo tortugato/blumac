@@ -54,9 +54,9 @@ Until v1.0, work is committed directly to `develop` in larger commits that each 
 - *macOS is up to date* check from macOS's own background update check (no network)
 
 ## Settings batch 2 (macOS 27)
-- SSH post-quantum key exchange check (`mlkem768x25519-sha256`, min 27)
-- Message summaries off
-- Privacy permissions overview from `tccutil list`
+- SSH prefers post-quantum key exchange (check-only), AirDrop off completely (expert), Automatic Visual Look Up in screenshots off
+- *Improve Siri & Apple Intelligence* off (check-only on 27, which ignores the old keys); the old setting is limited to macOS 26
+- Later: message summaries (need Apple Intelligence on to test); privacy permissions overview (no `tccutil list` on 27, the TCC database needs Full Disk Access → Phase 4.5)
 
 ## Phase 5 – Distribution → v1.0.0
 - `install.sh`, demo GIF
