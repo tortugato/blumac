@@ -61,7 +61,7 @@ go build -ldflags "-X main.version=0.1.0" -o blumac ./cmd/blumac
 3. **Reversible:** every change can be rolled back.
 
 ## Development
-Requires Go 1.27.4 or newer (see `go.mod`). blumac targets macOS only.
+Requires Go 1.27.5 or newer (see `go.mod`). blumac targets macOS only.
 
 ```sh
 go run ./cmd/blumac            # start the TUI (click a tab, tab or 1/2/3 to switch; q quit)
