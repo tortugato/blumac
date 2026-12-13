@@ -30,6 +30,23 @@ settings:
       - https://github.com/usnistgov/macos_security/blob/tahoe/rules/system_settings/system_settings_ssh_disable.yaml
       - https://support.apple.com/guide/mac-help/allow-a-remote-computer-to-access-your-mac-mchlp1066/mac
 
+  - id: ssh-post-quantum-kex
+    title: SSH prefers post-quantum key exchange
+    title_not_met: SSH does not prefer post-quantum key exchange
+    description: >-
+      The ssh command first offers a key exchange that resists future quantum
+      computers, so recorded sessions cannot be decrypted later. The default since
+      OpenSSH 10; this fails only if your SSH configuration changed the order.
+    domain: security
+    tier: check-only
+    security_impact: raises
+    check:
+      # -G prints the client configuration for a host without connecting.
+      command: ssh -G blumac.invalid 2>/dev/null | awk '$1 == "kexalgorithms" { split($2, kex, ","); print kex[1] }'
+      match: { type: regex, value: "^(mlkem768x25519-sha256|sntrup761x25519-sha512(@openssh\\.com)?)$" }
+    references:
+      - https://www.openssh.org/pq.html
+
   - id: tftp-disable
     title: Turn off the TFTP server
     description: >-
@@ -385,7 +402,8 @@ settings:
     tier: expert
     security_impact: raises
     check:
-      command: defaults read com.apple.sharingd DiscoverableMode
+      # A missing key means the default, Contacts Only.
+      command: defaults_or "Contacts Only" read com.apple.sharingd DiscoverableMode
       match: { type: equals, value: "Off" }
     # sharingd reads the key only at start (tested on 27).
     apply: |
@@ -398,6 +416,28 @@ settings:
     references:
       - https://support.apple.com/119857
       - https://github.com/usnistgov/macos_security/blob/tahoe/rules/os/os_airdrop_disable.yaml
+
+  - id: airdrop-disable
+    title: Turn off AirDrop completely
+    description: >-
+      AirDrop can neither send nor receive files, and it cannot be turned on in
+      Control Center or Finder until this is reverted.
+    warning: You can no longer send files to nearby devices with AirDrop either.
+    domain: security
+    tier: expert
+    security_impact: raises
+    check:
+      command: defaults_or 0 read com.apple.NetworkBrowser DisableAirDrop
+      match: { type: equals, value: "1" }
+    apply: |
+      defaults write com.apple.NetworkBrowser DisableAirDrop -bool true
+      killall sharingd 2>/dev/null || true
+    revert: |
+      defaults delete com.apple.NetworkBrowser DisableAirDrop
+      killall sharingd 2>/dev/null || true
+    references:
+      - https://github.com/usnistgov/macos_security/blob/tahoe/rules/os/os_airdrop_disable.yaml
+      - https://support.apple.com/119857
 
   - id: airplay-receiver-disable
     title: Turn off AirPlay Receiver

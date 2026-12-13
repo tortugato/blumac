@@ -66,6 +66,8 @@ settings:
     domain: privacy
     tier: recommended
     security_impact: neutral
+    # macOS 27 no longer reads these keys: see siri-ai-improvement-off.
+    macos: { max: "26" }
     check:
       command: |
         defaults read com.apple.assistant.support 'Siri Data Sharing Opt-In Status'
@@ -84,6 +86,44 @@ settings:
     references:
       - https://github.com/usnistgov/macos_security/blob/tahoe/rules/system_settings/system_settings_improve_siri_dictation_disable.yaml
       - https://github.com/usnistgov/macos_security/blob/tahoe/rules/system_settings/system_settings_improve_search_disable.yaml
+
+  - id: siri-ai-improvement-off
+    title: '"Improve Siri & Apple Intelligence" is off'
+    title_not_met: '"Improve Siri & Apple Intelligence" is on'
+    description: >-
+      Apple does not store or review your Siri, Dictation and Translate requests or
+      use them to train its models. macOS 27 keeps this choice in a history only
+      macOS itself writes; turn it off in System Settings › Privacy & Security ›
+      Analytics & Improvements.
+    domain: privacy
+    tier: check-only
+    security_impact: neutral
+    macos: { min: "27" }
+    check:
+      # The newest entry of the opt-in history is the current choice (tested on 27.2).
+      command: |
+        defaults export com.apple.assistant.backedup - |
+          plutil -extract 'Siri Data Sharing Opt-In Status History.0.New Opt-In Status' raw -o - -
+      match: { type: equals, value: optedOut }
+    references:
+      - https://support.apple.com/127070
+
+  - id: visual-lookup-screenshots-off
+    title: Stop identifying objects in screenshots
+    description: >-
+      Screenshots are no longer scanned automatically for objects and places to look
+      up. Change it back in System Settings › Siri › Automatic Visual Look Up.
+    domain: privacy
+    tier: recommended
+    security_impact: neutral
+    check:
+      # A missing key means off; System Settings writes 1 when it is turned on (tested on 27.2).
+      command: defaults_or 0 read NSGlobalDomain SSPreferencesVisualLookUpInSSSEnabled
+      match: { type: equals, value: "0" }
+    apply: defaults write NSGlobalDomain SSPreferencesVisualLookUpInSSSEnabled -bool false
+    revert: defaults write NSGlobalDomain SSPreferencesVisualLookUpInSSSEnabled -bool true
+    references:
+      - https://support.apple.com/guide/mac-help/customize-siri-mchl31570551/mac
 
   - id: siri-disable
     title: Turn off Siri
