@@ -11,8 +11,6 @@
 
 ![blumac in dry-run mode: settings checks, the details of one setting, presets, tweaks and apps](docs/demo.gif)
 
-> 🚧 **Preview (0.x).** Works, but expect rough edges. See the [roadmap](docs/ROADMAP.md).
-
 ## Install
 blumac runs on macOS 26 and 27. It is one universal binary (Apple silicon and Intel) from [GitHub Releases](https://github.com/tortugato/blumac/releases). It is not signed or notarized by Apple yet, so check the download yourself.
 
@@ -31,7 +29,7 @@ sh -c "$(curl -fsSL https://github.com/tortugato/blumac/releases/latest/download
 **Verified install:** also checks that GitHub Actions built the archive from this repository.
 
 ```sh
-version=0.1.0
+version=1.0.0
 base="https://github.com/tortugato/blumac/releases/download/v$version"
 archive="blumac_${version}_darwin_universal.tar.gz"
 curl -fL -O "$base/$archive" -O "$base/checksums.txt"
@@ -49,9 +47,9 @@ mkdir blumac && tar -xzf "$archive" -C blumac
 Needs Go (version in `go.mod`). Review the code at the release tag, then build:
 
 ```sh
-git clone --branch v0.1.0 https://github.com/tortugato/blumac.git
+git clone --branch v1.0.0 https://github.com/tortugato/blumac.git
 cd blumac
-go build -ldflags "-X main.version=0.1.0" -o blumac ./cmd/blumac
+go build -ldflags "-X main.version=1.0.0" -o blumac ./cmd/blumac
 ./blumac
 ```
 
