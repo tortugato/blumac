@@ -59,7 +59,8 @@ Until v1.0, work is committed directly to `develop` in larger commits that each 
 - Later: message summaries (need Apple Intelligence on to test); privacy permissions overview (no `tccutil list` on 27, the TCC database needs Full Disk Access → Phase 4.5)
 
 ## Phase 5 – Distribution → v1.0.0
-- `install.sh`, demo GIF
+- ✅ `scripts/install.sh`, attached to every release: runs blumac from a temporary folder after checksum and (with `gh`) provenance checks; `--install` keeps it in `~/.local/bin`
+- ✅ Demo GIF in the README
 - Release PR `develop` → `main`; the merge publishes `v1.0.0`
 - Switch to the issue-based workflow: tighten the `develop` ruleset (PR + CI required)
 

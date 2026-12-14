@@ -25,7 +25,7 @@ Inspired by Chris Titus's [WinUtil](https://github.com/ChrisTitusTech/winutil) a
 | Catalogs | YAML embedded in the program with `go:embed` |
 | Tests / lint | `go test`, `golangci-lint` |
 | Release | GoReleaser in GitHub Actions on every merge into `main`: universal macOS build (arm64 + amd64), SHA-256 checksums, GitHub build provenance records. Version from Conventional Commits ([svu](https://github.com/caarlos0/svu)) |
-| Install | `install.sh` (short, readable POSIX sh) attached to every release |
+| Install | `scripts/install.sh` (short, readable POSIX sh) attached to every release and listed in `checksums.txt` |
 
 ## 4. Architecture
 ```mermaid

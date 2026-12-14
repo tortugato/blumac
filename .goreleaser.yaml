@@ -27,6 +27,13 @@ archives:
 checksum:
   name_template: checksums.txt
   algorithm: sha256
+  extra_files:
+    - glob: ./scripts/install.sh
+
+# The installer goes with every release, so the one-liner runs the script of that release.
+release:
+  extra_files:
+    - glob: ./scripts/install.sh
 
 changelog:
   sort: asc
