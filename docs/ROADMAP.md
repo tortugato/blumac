@@ -63,9 +63,10 @@ Until v1.0, work is committed directly to `develop` in larger commits that each 
 - ✅ `scripts/install.sh`, attached to every release: runs blumac from a temporary folder after checksum and (with `gh`) provenance checks; `--install` keeps it in `~/.local/bin`
 - ✅ Demo GIF in the README
 - Release PR `develop` → `main`; the merge publishes `v1.0.0`
-- Switch to the issue-based workflow: tighten the `develop` ruleset (PR + CI required)
+- ✅ Switch to the issue-based workflow: the `develop` ruleset requires a PR and green CI
 
 ## Later
+- Startup items overview: launch agents and daemons, login items and other persistence, each with its signer and an optional VirusTotal hash lookup (opt-in, own API key, hashes only); together with the privacy permissions overview (see Phase 4.5)
 - Profiles (export/import selections), audit report export, Homebrew tap, more languages
 - Revert to the exact earlier value for `defaults` settings (from the backup), instead of the catalog's revert command
 - *All* preset in the Settings tab: every setting that is not applied yet (open: whether ⚠ settings that lower security stay hand-picked only)
