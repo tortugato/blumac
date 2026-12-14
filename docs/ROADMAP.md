@@ -31,11 +31,12 @@ Until v1.0, work is committed directly to `develop` in larger commits that each 
 - Get Homebrew: official installer pinned to a commit and SHA-256, then `brew analytics off`
 - Privacy score 1–5 from four checkable facts per app
 
-## Phase 4.5 – Temporary Full Disk Access
-- Settings of sandboxed apps (Safari hardening, Mail remote content, TextEdit) need Full Disk Access for the terminal; entries get `requires_full_disk_access: true`
-- Only if such a setting is selected, Apply adds a step: explain why, open the Full Disk Access page in System Settings, wait until access works
-- After the run, remove the access again (`tccutil reset`), but only if the terminal didn't have it before
-- To test first: whether `tccutil reset` removes the access, and whether a running terminal picks up the switch without a restart
+## Phase 4.5 – Temporary Full Disk Access ✅
+- Safari & Mail group (macOS 27+): fraud warning, no auto-open of downloads, full website address, Protect Mail Activity; entries have `requires_full_disk_access: true`
+- At launch blumac asks for the permissions that checks need (admin rights, Full Disk Access), or later when a change needs them; the dialog walks through System Settings step by step
+- blumac removes the access when it quits and before Homebrew runs, also when it was turned on after Cancel, and checks that it is gone; a note in `~/Library/Caches/blumac` lets the next launch remove it after a crash. Access the terminal had before blumac asked stays
+- Security audit of the change; its leads are fixed
+- Later: privacy permissions overview, i.e. apps with access to microphone, camera, photos, Full Disk Access …, and removing the ones you don't want (TCC database readable with Full Disk Access)
 
 ## Preview → v0.1.0
 - README install section: download, checksum, build provenance (`gh attestation verify`)
@@ -56,7 +57,7 @@ Until v1.0, work is committed directly to `develop` in larger commits that each 
 ## Settings batch 2 (macOS 27)
 - SSH prefers post-quantum key exchange (check-only), AirDrop off completely (expert), Automatic Visual Look Up in screenshots off
 - *Improve Siri & Apple Intelligence* off (check-only on 27, which ignores the old keys); the old setting is limited to macOS 26
-- Later: message summaries (need Apple Intelligence on to test); privacy permissions overview (no `tccutil list` on 27, the TCC database needs Full Disk Access → Phase 4.5)
+- Later: message summaries (need Apple Intelligence on to test); privacy permissions overview (see Phase 4.5)
 
 ## Phase 5 – Distribution → v1.0.0
 - `install.sh`, demo GIF

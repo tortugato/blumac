@@ -68,6 +68,15 @@ func (s scroller) clamp() scroller {
 	return s
 }
 
+// markerRows is how many rows a "more" marker takes: the marker and a blank line
+// next to the list, unless the view is too low for the gap.
+func (s scroller) markerRows() int {
+	if s.height < 6 {
+		return 1
+	}
+	return 2
+}
+
 // follow scrolls so that line stays visible, with room for the "more"
 // markers and for the line above it (e.g. a group header); total is the current number of lines.
 func (s scroller) follow(line, total int) scroller {
@@ -75,11 +84,12 @@ func (s scroller) follow(line, total int) scroller {
 	if s.height <= 0 {
 		return s
 	}
-	if line-2 < s.offset {
-		s.offset = line - 2
+	room := s.markerRows() + 1
+	if line-room < s.offset {
+		s.offset = line - room
 	}
-	if line+2 > s.offset+s.height {
-		s.offset = line + 2 - s.height
+	if line+room > s.offset+s.height {
+		s.offset = line + room - s.height
 	}
 	return s.clamp()
 }
@@ -92,7 +102,8 @@ func (s scroller) lineAt(y, total int) (int, bool) {
 		return y, y >= 0 && y < s.total
 	}
 	start := min(s.offset, s.total-s.height)
-	onMarker := (y == 0 && start > 0) || (y == s.height-1 && start+s.height < s.total)
+	rows := s.markerRows()
+	onMarker := (y < rows && start > 0) || (y >= s.height-rows && start+s.height < s.total)
 	if y < 0 || y >= s.height || onMarker {
 		return 0, false
 	}
@@ -108,11 +119,14 @@ func (s scroller) view(lines []string) string {
 	start := min(s.offset, len(lines)-s.height)
 	end := start + s.height
 	visible := slices.Clone(lines[start:end])
+	rows := s.markerRows()
 	if start > 0 {
-		visible[0] = "↑ " + strconv.Itoa(start+1) + " more"
+		clear(visible[:rows])
+		visible[0] = "↑ " + strconv.Itoa(start+rows) + " more"
 	}
 	if below := len(lines) - end; below > 0 {
-		visible[len(visible)-1] = "↓ " + strconv.Itoa(below+1) + " more"
+		clear(visible[len(visible)-rows:])
+		visible[len(visible)-1] = "↓ " + strconv.Itoa(below+rows) + " more"
 	}
 	return strings.Join(visible, "\n")
 }

@@ -3,8 +3,11 @@ package tui
 
 import (
 	"context"
+	"os"
+	"os/signal"
 	"strconv"
 	"strings"
+	"syscall"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
@@ -46,16 +49,39 @@ func Run(options Options) error {
 		Undo:    undo.NewJournal(),
 		DryRun:  options.DryRun,
 	}
-	keepingAlive := new(bool) // one sudo keep-alive for the settings tabs
+	permissions := newPermissions() // one sudo keep-alive and Full Disk Access for all tabs
+	defer permissions.releaseOnQuit(os.Stderr)
 	tabs := []screen{
-		newSettingsScreen(session, securityTab, settingsCatalog, engine, keepingAlive),
-		newSettingsScreen(session, tweaksTab, settingsCatalog, engine, keepingAlive),
-		newAppsScreen(session, appsCatalog, options.DryRun),
+		newSettingsScreen(session, securityTab, settingsCatalog, engine, permissions),
+		newSettingsScreen(session, tweaksTab, settingsCatalog, engine, permissions),
+		newAppsScreen(session, appsCatalog, options.DryRun, permissions),
 	}
 	model := newApp(options, tabs)
 	model.macOS = engine.Checker.MacOS
-	_, err = tea.NewProgram(model).Run()
+	program := tea.NewProgram(model)
+	stop := quitOnSignal(program)
+	defer stop()
+	_, err = program.Run()
 	return err
+}
+
+// quitOnSignal ends the program when the terminal window closes (SIGHUP) or blumac is
+// asked to stop (SIGTERM, SIGINT), so the deferred cleanup still runs.
+func quitOnSignal(program *tea.Program) (stop func()) {
+	signals := make(chan os.Signal, 1)
+	signal.Notify(signals, syscall.SIGHUP, syscall.SIGTERM, syscall.SIGINT)
+	done := make(chan struct{})
+	go func() {
+		select {
+		case <-signals:
+			program.Quit()
+		case <-done:
+		}
+	}()
+	return func() {
+		signal.Stop(signals)
+		close(done)
+	}
 }
 
 // screen is the content of one tab.

@@ -24,6 +24,8 @@ const (
 	leftoversDialog
 	getHomebrewDialog
 	passwordDialog
+	accessDialogKind      // asks to turn on Full Disk Access before a run
+	permissionsDialogKind // asks at the start for the permissions that checks need
 )
 
 // dialog is a box in place of the list that asks the user before changes and reports after them.

@@ -79,3 +79,11 @@ func TestPreviousLine(t *testing.T) {
 		t.Errorf("output %q, error %v; want %q", result.Output, result.Err, "second")
 	}
 }
+
+// TestRunWithoutHome refuses user commands without HOME: "$HOME/Library/…" would point to /Library.
+func TestRunWithoutHome(t *testing.T) {
+	t.Setenv("HOME", "")
+	if result := Run(context.Background(), Command{Script: "echo ok"}); result.Err == nil {
+		t.Errorf("ran without HOME: %q", result.Output)
+	}
+}

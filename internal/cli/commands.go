@@ -174,6 +174,9 @@ func explain(err error) string {
 	switch {
 	case errors.Is(err, settings.ErrNeedsAdmin):
 		return "needs admin rights; the command line cannot ask for the password yet, use the terminal UI"
+	case errors.Is(err, settings.ErrNeedsFullDiskAccess):
+		return "needs Full Disk Access for this terminal: turn it on in System Settings › Privacy & Security › " +
+			"Full Disk Access, or use the terminal UI, which asks for it"
 	case errors.Is(err, settings.ErrNoRecord):
 		return "no record of the state before blumac changed it: pass the --backup FILE that blumac apply saved"
 	}

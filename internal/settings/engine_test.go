@@ -85,6 +85,7 @@ var multiStateSettings = []string{
 	"wake-network-access-disable",
 	"power-nap-disable",
 	"sleep-network-off",
+	"mail-protect-activity",
 	"media-sharing-disable",
 	"hot-corners-secure",
 	"home-folder-private",

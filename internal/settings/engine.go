@@ -15,11 +15,12 @@ const changeTimeout = 2 * time.Minute
 
 // Errors that explain why a setting cannot be changed.
 var (
-	ErrCheckOnly    = errors.New("check-only settings are never changed")
-	ErrUnsupported  = errors.New("not available on this Mac")
-	ErrNeedsAdmin   = errors.New("needs admin rights: authenticate first")
-	ErrStillApplied = errors.New("revert ran, but the check still passes")
-	ErrNoRecord     = errors.New("no record of the state before blumac changed it: load a backup to revert")
+	ErrCheckOnly           = errors.New("check-only settings are never changed")
+	ErrUnsupported         = errors.New("not available on this Mac")
+	ErrNeedsAdmin          = errors.New("needs admin rights: authenticate first")
+	ErrNeedsFullDiskAccess = errors.New("needs Full Disk Access for the terminal")
+	ErrStillApplied        = errors.New("revert ran, but the check still passes")
+	ErrNoRecord            = errors.New("no record of the state before blumac changed it: load a backup to revert")
 )
 
 // Outcome says what Apply or Revert did.
@@ -148,6 +149,8 @@ func changeable(status Status) error {
 		return ErrUnsupported
 	case NeedsAdmin:
 		return ErrNeedsAdmin
+	case NeedsFullDiskAccess:
+		return ErrNeedsFullDiskAccess
 	}
 	return nil
 }

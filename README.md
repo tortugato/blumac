@@ -98,6 +98,8 @@ Every button and row can also be clicked. Apply asks whether to save a backup fi
 
 Settings that need admin rights ask once per blumac session: macOS shows the Touch ID dialog, or blumac asks for your password in a dialog of its own. blumac never leaves the screen for it. A small helper (blumac itself, started in a pseudo-terminal it owns) holds the sudo login and runs the admin commands with `sudo -n`; it ends when blumac quits. Nothing is stored and sudo's configuration is not changed.
 
+Safari and Mail settings need Full Disk Access for your terminal (macOS 27+). blumac asks for it at launch or when you change such a setting, opens System Settings for you, and removes the access again when it quits or before Homebrew runs. To clean up after a crash, it keeps only your terminal's bundle ID in `~/Library/Caches/blumac` until the access is removed.
+
 ### Apps tab
 Lists the apps by category with their install status (✓ installed, ✓ installed without Homebrew, ○ not installed) and privacy score (▰▰▰▰▱). Nothing is selected at the start; the *Recommended* preset picks the security core (LuLu, BlockBlock, OverSight, KnockKnock, KeePassXC, Mullvad Browser) that is not installed yet.
 

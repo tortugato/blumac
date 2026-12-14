@@ -21,11 +21,12 @@ var (
 )
 
 var stateLabels = map[State]string{
-	Checking:    "checking…",
-	Applied:     "Applied",
-	NotApplied:  "Not applied",
-	Unsupported: "Not available on this Mac",
-	NeedsAdmin:  "Needs admin to check",
+	Checking:            "checking…",
+	Applied:             "Applied",
+	NotApplied:          "Not applied",
+	Unsupported:         "Not available on this Mac",
+	NeedsAdmin:          "Needs admin to check",
+	NeedsFullDiskAccess: "Needs Full Disk Access to check",
 }
 
 // Label names the state, e.g. "Applied".
@@ -41,6 +42,9 @@ func (s Setting) Facts() []string {
 	}
 	if s.RequiresAdmin {
 		facts = append(facts, "needs admin")
+	}
+	if s.RequiresFullDiskAccess {
+		facts = append(facts, "needs Full Disk Access")
 	}
 	if versions := s.MacOS.String(); versions != "" {
 		facts = append(facts, versions)
