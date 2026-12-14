@@ -76,7 +76,7 @@ func (s settingsScreen) row(index, width int) string {
 	}
 	hints := ""
 	if hint := stateHint(status); hint != "" {
-		hints = dotSeparator + hint
+		hints = dotSeparator + noticeStyle.Render(hint) // needs an action: yellow, like other hints
 	}
 	if setting.LowersSecurity() {
 		hints = " " + warningMark + hints
@@ -116,6 +116,8 @@ func stateHint(status settings.Status) string {
 		return "not available on this Mac"
 	case settings.NeedsAdmin:
 		return "needs admin to check"
+	case settings.NeedsFullDiskAccess:
+		return "needs Full Disk Access to check"
 	}
 	return ""
 }
@@ -141,8 +143,8 @@ func stateIcon(setting settings.Setting, state settings.State) string {
 		return notAppliedStyle.Render("✗")
 	case settings.Unsupported:
 		return mutedStyle.Render("–")
-	case settings.NeedsAdmin:
-		return "?"
+	case settings.NeedsAdmin, settings.NeedsFullDiskAccess:
+		return noticeStyle.Render("?")
 	}
 	return mutedStyle.Render("·") // checking
 }

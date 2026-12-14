@@ -70,6 +70,10 @@ func (s settingsScreen) dialogAction(key string) (screen, tea.Cmd) {
 			return s.answerPassword(key)
 		}
 		return s, nil
+	case accessDialogKind:
+		return s.accessDialogAction(key)
+	case permissionsDialogKind:
+		return s.permissionsDialogAction(key)
 	}
 	if key == "esc" || d.kind == summaryDialog {
 		s.dialog = nil

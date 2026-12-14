@@ -42,6 +42,9 @@ func (s appsScreen) beginHomebrew() (appsScreen, tea.Cmd) {
 		return s, nil
 	}
 	s.result = ""
+	if err := s.withoutAccess(); err != nil {
+		return s, nil
+	}
 	s.run = &appRun{action: getHomebrew, step: "Downloading the Homebrew installer…"}
 	ctx := s.session
 	return s, ownedBy(appsTitle, func() tea.Msg {
@@ -86,4 +89,14 @@ func (s appsScreen) homebrewFailed(reason string) (appsScreen, tea.Cmd) {
 	s.run = nil
 	s.result, s.resultFailed = notAppliedStyle.Bold(true).Render("✗ "+reason), true
 	return s, nil
+}
+
+// withoutAccess removes the Full Disk Access that blumac asked for before Homebrew runs
+// code from the internet; if that fails, nothing runs.
+func (s *appsScreen) withoutAccess() error {
+	err := s.permissions.releaseAccess(s.session)
+	if err != nil {
+		s.notice = "Turn off Full Disk Access for your terminal in System Settings first: blumac could not (" + err.Error() + ")."
+	}
+	return err
 }

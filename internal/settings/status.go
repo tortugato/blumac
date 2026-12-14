@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/tortugato/blumac/internal/fulldisk"
 	"github.com/tortugato/blumac/internal/privilege"
 	"github.com/tortugato/blumac/internal/shell"
 )
@@ -13,11 +14,12 @@ type State int
 
 // States of a setting on this Mac.
 const (
-	Checking    State = iota // check not finished yet
-	Applied                  // check matched
-	NotApplied               // check did not match or failed
-	Unsupported              // not available on this Mac: outside the macOS range, or check.available failed
-	NeedsAdmin               // check needs root and there is no sudo session
+	Checking            State = iota // check not finished yet
+	Applied                          // check matched
+	NotApplied                       // check did not match or failed
+	Unsupported                      // not available on this Mac: outside the macOS range, or check.available failed
+	NeedsAdmin                       // check needs root and there is no sudo session
+	NeedsFullDiskAccess              // check reads an app container and the terminal has no Full Disk Access
 )
 
 const checkTimeout = 30 * time.Second
@@ -51,6 +53,9 @@ func (c Checker) Check(ctx context.Context, setting Setting) Status {
 	}
 	if setting.Check.RequiresAdmin && !privilege.Active(ctx) {
 		return Status{State: NeedsAdmin}
+	}
+	if setting.RequiresFullDiskAccess && !fulldisk.Granted() {
+		return Status{State: NeedsFullDiskAccess}
 	}
 	ctx, cancel := context.WithTimeout(ctx, checkTimeout)
 	defer cancel()
