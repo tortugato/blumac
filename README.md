@@ -9,18 +9,24 @@
 
 **Blue team for your Mac.** Harden macOS and set up a fresh machine from one terminal UI.
 
+![blumac in dry-run mode: settings checks, the details of one setting, presets, tweaks and apps](docs/demo.gif)
+
 > 🚧 **Preview (0.x).** Works, but expect rough edges. See the [roadmap](docs/ROADMAP.md).
 
 ## Install
 blumac runs on macOS 26 and 27. It is one universal binary (Apple silicon and Intel) from [GitHub Releases](https://github.com/tortugato/blumac/releases). It is not signed or notarized by Apple yet, so check the download yourself.
 
-> ⚠ **Don't trust any install method 100%.** blumac changes security settings and asks for admin rights. The safest way is to read the source and [build it yourself](#build-from-source). Next best is the verified install below. The quick start checks only the checksum, which comes from the same place as the download.
+> ⚠ **Don't trust any install method 100%.** blumac changes security settings and asks for admin rights. The safest way is to read the source and [build it yourself](#build-from-source). Next best is the verified install below. The quick start trusts the script; without the GitHub CLI it checks only the checksum, which comes from the same place as the download.
 
-**Quick start:** download to a temporary folder, check the checksum, start. Add `--dry-run` to only run the checks.
+**Quick start:** one command downloads the latest release to a temporary folder, verifies it and starts blumac. The folder is deleted when blumac quits.
 
 ```sh
-v=0.1.0; a=blumac_${v}_darwin_universal.tar.gz; u=https://github.com/tortugato/blumac/releases/download/v$v; d=$(mktemp -d) && cd "$d" && curl -fsSL -O "$u/$a" -O "$u/checksums.txt" && shasum -a 256 -c --ignore-missing checksums.txt && tar -xzf "$a" && ./blumac
+sh -c "$(curl -fsSL https://github.com/tortugato/blumac/releases/latest/download/install.sh)"
 ```
+
+- Checks the SHA-256 checksum; with the [GitHub CLI](https://cli.github.com) logged in, also that GitHub Actions built the archive from this repository. If a check fails, nothing runs.
+- Options go after the command: `sh -c "$(curl …)" - --dry-run` only runs the checks, `- --install` keeps blumac in `~/.local/bin`, `- --release 1.0.0` picks a fixed release.
+- Read the [script](scripts/install.sh) first: it is short.
 
 **Verified install:** also checks that GitHub Actions built the archive from this repository.
 
