@@ -102,6 +102,9 @@ func (s appsScreen) needsAdmin(action appAction, queue []int) bool {
 // the terminal, then the others one after another in the background.
 func (s appsScreen) beginRun(action appAction, queue []int) (appsScreen, tea.Cmd) {
 	s.dialog, s.result = nil, ""
+	if err := s.withoutAccess(); err != nil {
+		return s, nil
+	}
 	s.run = &appRun{action: action, queue: queue}
 	if !s.dryRun { // a dry run runs no brew, so it needs no terminal
 		s.run.queue, s.run.admin = s.adminFirst(action, queue)

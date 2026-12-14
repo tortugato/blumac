@@ -3,9 +3,11 @@ package tui
 
 import (
 	"context"
-	"fmt"
+	"os"
+	"os/signal"
 	"strconv"
 	"strings"
+	"syscall"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
@@ -31,11 +33,7 @@ type Options struct {
 
 // Run loads the catalogs, starts the terminal UI and blocks until the user quits.
 func Run(options Options) error {
-	files, err := catalog.SettingsFiles()
-	if err != nil {
-		return fmt.Errorf("read settings catalog: %w", err)
-	}
-	settingsCatalog, err := settings.Load(files)
+	settingsCatalog, err := settings.LoadEmbedded()
 	if err != nil {
 		return err
 	}
@@ -51,14 +49,39 @@ func Run(options Options) error {
 		Undo:    undo.NewJournal(),
 		DryRun:  options.DryRun,
 	}
-	keepingAlive := new(bool) // one sudo keep-alive for the settings tabs
+	permissions := newPermissions() // one sudo keep-alive and Full Disk Access for all tabs
+	defer permissions.releaseOnQuit(os.Stderr)
 	tabs := []screen{
-		newSettingsScreen(session, securityTab, settingsCatalog, engine, keepingAlive),
-		newSettingsScreen(session, tweaksTab, settingsCatalog, engine, keepingAlive),
-		newAppsScreen(session, appsCatalog, options.DryRun),
+		newSettingsScreen(session, securityTab, settingsCatalog, engine, permissions),
+		newSettingsScreen(session, tweaksTab, settingsCatalog, engine, permissions),
+		newAppsScreen(session, appsCatalog, options.DryRun, permissions),
 	}
-	_, err = tea.NewProgram(newApp(options, tabs)).Run()
+	model := newApp(options, tabs)
+	model.macOS = engine.Checker.MacOS
+	program := tea.NewProgram(model)
+	stop := quitOnSignal(program)
+	defer stop()
+	_, err = program.Run()
 	return err
+}
+
+// quitOnSignal ends the program when the terminal window closes (SIGHUP) or blumac is
+// asked to stop (SIGTERM, SIGINT), so the deferred cleanup still runs.
+func quitOnSignal(program *tea.Program) (stop func()) {
+	signals := make(chan os.Signal, 1)
+	signal.Notify(signals, syscall.SIGHUP, syscall.SIGTERM, syscall.SIGINT)
+	done := make(chan struct{})
+	go func() {
+		select {
+		case <-signals:
+			program.Quit()
+		case <-done:
+		}
+	}()
+	return func() {
+		signal.Stop(signals)
+		close(done)
+	}
 }
 
 // screen is the content of one tab.
@@ -67,6 +90,7 @@ type screen interface {
 	Title() string
 	Help() string
 	Busy() bool      // work is running that must not be cut off by q
+	Typing() bool    // a text field is being edited: keys are text, not shortcuts
 	Message() string // one line above the footer, e.g. progress or an outcome
 	Update(msg tea.Msg) (screen, tea.Cmd)
 	View() string
@@ -78,6 +102,7 @@ type app struct {
 	active  int
 	width   int
 	height  int
+	macOS   string // product version of this Mac, e.g. "27.2.1"; empty if unknown
 }
 
 func newApp(options Options, tabs []screen) app {
@@ -99,6 +124,10 @@ func (a app) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		a.width, a.height = msg.Width, msg.Height
 		return a.resizeTabs(msg), nil
 	case tea.KeyPressMsg:
+		// While a field is edited (e.g. the password), q, tab and 1-3 are text; only ctrl+c quits.
+		if a.tabs[a.active].Typing() && msg.String() != "ctrl+c" {
+			return a.updateTab(a.active, msg)
+		}
 		if updated, cmd, handled := a.handleGlobalKey(msg.String()); handled {
 			return updated, cmd
 		}

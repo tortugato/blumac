@@ -35,6 +35,8 @@ type appsScreen struct {
 	dryRun       bool
 	// session ends when blumac quits; it bounds brew.
 	session context.Context
+	// permissions: Full Disk Access that the settings tabs got is removed before Homebrew runs.
+	permissions *permissions
 }
 
 // appStatusesMsg carries what brew knows about every app.
@@ -42,7 +44,7 @@ type appStatusesMsg struct {
 	statuses []apps.Status
 }
 
-func newAppsScreen(session context.Context, catalog []apps.App, dryRun bool) screen {
+func newAppsScreen(session context.Context, catalog []apps.App, dryRun bool, permissions *permissions) screen {
 	brew, hasBrew := apps.FindBrew()
 	statuses := make([]apps.Status, len(catalog)) // all start as Checking
 	if !hasBrew {
@@ -51,13 +53,14 @@ func newAppsScreen(session context.Context, catalog []apps.App, dryRun bool) scr
 		}
 	}
 	return appsScreen{
-		apps:      categoryOrder(catalog),
-		statuses:  statuses,
-		brew:      brew,
-		hasBrew:   hasBrew,
-		selection: selection{preset: appPresets[0]},
-		dryRun:    dryRun,
-		session:   session,
+		apps:        categoryOrder(catalog),
+		statuses:    statuses,
+		brew:        brew,
+		hasBrew:     hasBrew,
+		selection:   selection{preset: appPresets[0]},
+		dryRun:      dryRun,
+		session:     session,
+		permissions: permissions,
 	}
 }
 
@@ -92,6 +95,9 @@ func (s appsScreen) Help() string {
 
 // Busy reports whether apps are being installed or removed; blumac does not quit with q meanwhile.
 func (s appsScreen) Busy() bool { return s.run != nil }
+
+// Typing reports whether the password field is being edited, so app-wide shortcuts stay text.
+func (s appsScreen) Typing() bool { return s.dialog.editing() }
 
 // Init asks brew for the status of all apps in the background.
 func (s appsScreen) Init() tea.Cmd {

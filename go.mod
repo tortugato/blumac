@@ -1,13 +1,13 @@
 module github.com/tortugato/blumac
 
-go 1.27.4
+go 1.27.5
 
 require (
 	charm.land/bubbletea/v2 v2.2.0
 	charm.land/lipgloss/v2 v2.1.1
 	github.com/charmbracelet/x/ansi v0.12.0
 	go.yaml.in/yaml/v3 v3.0.6
-	golang.org/x/sys v0.47.0
+	golang.org/x/sys v0.51.0
 )
 
 require (

@@ -75,6 +75,9 @@ type Result struct {
 // Run executes the script with /bin/sh -e after the Helpers. Stdin is empty,
 // so a command can never wait for input.
 func Run(ctx context.Context, command Command) Result {
+	if _, err := os.UserHomeDir(); err != nil && !command.AsAdmin {
+		return Result{Err: err} // without HOME, a path like $HOME/Library would point elsewhere
+	}
 	argv := append([]string{"/usr/bin/env", "-i"}, environment(command)...)
 	argv = append(argv, "/bin/sh", "-ec", Helpers+command.Script)
 	if command.AsAdmin {

@@ -65,6 +65,10 @@ func (s settingsScreen) handleOwned(msg ownedMsg) (screen, tea.Cmd) {
 		return s, nil
 	case fileChosenMsg:
 		return s.fileChosen(inner), nil
+	case accessPollMsg:
+		return s.accessPolled(inner)
+	case permissionsCheckedMsg:
+		return s.permissionsChecked(inner)
 	}
 	return s.handleRunMsg(msg.msg)
 }

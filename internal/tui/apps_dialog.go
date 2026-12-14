@@ -113,7 +113,7 @@ func paragraph(body []string) []string {
 
 // dialogInput passes typed or pasted text to the password field.
 func (s appsScreen) dialogInput(msg tea.Msg) appsScreen {
-	if s.dialog != nil && s.dialog.field != nil && s.dialog.field.editing {
+	if s.dialog.editing() {
 		s.dialog = s.dialog.withField(s.dialog.field.update(msg))
 	}
 	return s

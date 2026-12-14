@@ -40,8 +40,8 @@ type settingsScreen struct {
 	dialog       *dialog // open dialog in place of the list, or nil
 	run          *run    // changes in progress, or nil
 	// session ends when blumac quits; it bounds checks, changes and the sudo keep-alive.
-	session      context.Context
-	keepingAlive *bool // the sudo session is kept alive; shared by all tabs and copies of the screen
+	session     context.Context
+	permissions *permissions // admin rights and Full Disk Access; shared by all tabs and copies of the screen
 }
 
 // statusMsg carries the result of one status check.
@@ -50,17 +50,17 @@ type statusMsg struct {
 	status settings.Status
 }
 
-func newSettingsScreen(session context.Context, tab settingsTab, catalog []settings.Setting, engine settings.Engine, keepingAlive *bool) screen {
+func newSettingsScreen(session context.Context, tab settingsTab, catalog []settings.Setting, engine settings.Engine, permissions *permissions) screen {
 	sorted := listOrder(tab.settingsOf(catalog))
 	return settingsScreen{
-		tab:          tab,
-		selection:    selection{preset: tab.presets[0]},
-		settings:     sorted,
-		statuses:     make([]settings.Status, len(sorted)), // all start as Checking
-		engine:       engine,
-		panelList:    panelList{cursor: firstChangeable(sorted)},
-		session:      session,
-		keepingAlive: keepingAlive,
+		tab:         tab,
+		selection:   selection{preset: tab.presets[0]},
+		settings:    sorted,
+		statuses:    make([]settings.Status, len(sorted)), // all start as Checking
+		engine:      engine,
+		panelList:   panelList{cursor: firstChangeable(sorted)},
+		session:     session,
+		permissions: permissions,
 	}
 }
 
@@ -125,16 +125,29 @@ func (s settingsScreen) Help() string {
 	return s.moveHelp() + " · space select · enter details" // the buttons show their own keys
 }
 
-// Init runs all status checks in the background, a few at a time.
+// Init runs all status checks in the background, a few at a time. The first tab
+// also asks for the permissions that some checks need.
 func (s settingsScreen) Init() tea.Cmd {
+	checks := s.recheck(func(int) bool { return true })
+	if s.tab.title != securityTab.title {
+		return checks
+	}
+	return tea.Batch(checks, s.checkPermissions())
+}
+
+// recheck runs the status checks of the settings that match, a few at a time.
+func (s settingsScreen) recheck(matches func(i int) bool) tea.Cmd {
 	limit := make(chan struct{}, maxParallelChecks)
-	cmds := make([]tea.Cmd, len(s.settings))
+	var cmds []tea.Cmd
 	for i, setting := range s.settings {
-		cmds[i] = s.owned(func() tea.Msg {
+		if !matches(i) {
+			continue
+		}
+		cmds = append(cmds, s.owned(func() tea.Msg {
 			limit <- struct{}{}
 			defer func() { <-limit }()
 			return statusMsg{index: i, status: s.engine.Check(s.session, setting)}
-		})
+		}))
 	}
 	return tea.Batch(cmds...)
 }
@@ -192,8 +205,10 @@ func (s settingsScreen) Message() string {
 	switch {
 	case s.run != nil && s.run.login != nil:
 		progress = "Admin rights: confirm with Touch ID or your password…"
+	case s.run != nil && s.run.access != nil && s.run.access.waiting:
+		progress = "Full Disk Access: turn it on in System Settings…"
 	case s.run != nil && s.run.next < len(s.run.queue):
-		verb := map[change]string{applyChange: "Applying", revertChange: "Reverting", turnOffChange: "Turning off"}[s.run.change]
+		verb := map[change]string{applyChange: "Applying", revertChange: "Reverting", turnOffChange: "Turning off", checkChange: "Checking"}[s.run.change]
 		progress = verb + " " + strconv.Itoa(s.run.next+1) + " of " + strconv.Itoa(len(s.run.queue)) + ": " +
 			s.settings[s.run.queue[s.run.next]].Title + "…"
 	}
@@ -319,6 +334,11 @@ func (s settingsScreen) buttonsWith(short bool) []button {
 			toRevert++
 		case settings.NotApplied, settings.NeedsAdmin:
 			toApply++
+		case settings.NeedsFullDiskAccess:
+			toApply++
+			if s.recorded(i) {
+				toRevert++
+			}
 		}
 	}
 	first := button{label: presetLabel(s.selection.preset, short), key: "p", enabled: true}

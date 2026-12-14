@@ -1,7 +1,6 @@
 package tui
 
 import (
-	"fmt"
 	"strings"
 
 	"charm.land/lipgloss/v2"
@@ -22,19 +21,6 @@ var (
 	cardStyle = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(lipgloss.BrightBlack).Padding(0, 1)
 	linkStyle = lipgloss.NewStyle().Foreground(lipgloss.Blue).Underline(true)
 )
-
-var tierLabels = map[string]string{
-	settings.TierRecommended: "Recommended",
-	settings.TierExpert:      "Expert",
-	settings.TierCheckOnly:   "Check only",
-	settings.TierTweak:       "Tweak",
-}
-
-var impactLabels = map[string]string{
-	settings.ImpactRaises:  "raises security",
-	settings.ImpactNeutral: "security neutral",
-	settings.ImpactLowers:  noticeStyle.Render("lowers security"),
-}
 
 // warningMark flags a setting that lowers security; a plain ⚠ (not the emoji) is one column wide everywhere.
 var warningMark = noticeStyle.Render("⚠")
@@ -73,14 +59,7 @@ func (p panelList) contentWidth() int {
 // statusText colours the whole state, e.g. "✗ Not applied   [x] selected".
 func (s settingsScreen) statusText() string {
 	setting, status := s.settings[s.cursor], s.statuses[s.cursor]
-	labels := map[settings.State]string{
-		settings.Checking:    "checking…",
-		settings.Applied:     "Applied",
-		settings.NotApplied:  "Not applied",
-		settings.Unsupported: "Not available on this Mac",
-		settings.NeedsAdmin:  "Needs admin to check",
-	}
-	text := stateIcon(setting, status.State) + " " + labels[status.State]
+	text := stateIcon(setting, status.State) + " " + status.State.Label()
 	switch status.State {
 	case settings.Applied:
 		text = appliedStyle.Render(text)
@@ -108,33 +87,16 @@ func warningLines(warning string, width int) []string {
 	return wrapped
 }
 
-// facts lists tier, group, domain, security impact, admin rights and the supported macOS versions.
+// facts are the setting's facts, with "lowers security" in yellow.
 func facts(setting settings.Setting) []string {
-	result := []string{tierLabels[setting.Tier], setting.Group, setting.Domain, impactLabels[setting.SecurityImpact]}
-	if setting.Optional {
-		result = append(result, "optional")
-	}
-	if setting.RequiresAdmin {
-		result = append(result, "needs admin")
-	}
-	if versions := macOSRange(setting.MacOS); versions != "" {
-		result = append(result, versions)
+	result := setting.Facts()
+	lowers := settings.ImpactLabels[settings.ImpactLowers]
+	for i, fact := range result {
+		if fact == lowers {
+			result[i] = noticeStyle.Render(fact)
+		}
 	}
 	return result
-}
-
-func macOSRange(versions *settings.VersionRange) string {
-	switch {
-	case versions == nil:
-		return ""
-	case versions.Min != "" && versions.Max != "":
-		return "macOS " + versions.Min + "–" + versions.Max
-	case versions.Min != "":
-		return "macOS " + versions.Min + "+"
-	case versions.Max != "":
-		return "macOS up to " + versions.Max
-	}
-	return ""
 }
 
 // checkCard shows the check command and, below a dashed line, what it returned.
@@ -145,7 +107,7 @@ func (s settingsScreen) checkCard(setting settings.Setting, status settings.Stat
 		body = append(body, mutedStyle.Render(strings.Repeat("╌", inner)))
 		body = append(body, result...)
 	}
-	return s.card(cardHeading("Check", describeMatch(setting.Check.Match)), body)
+	return s.card(cardHeading("Check", setting.Check.Match.Describe()), body)
 }
 
 // checkResults lists output, stderr and a failed exit, each with a hanging indent.
@@ -173,16 +135,6 @@ func checkResults(status settings.Status, width int) []string {
 		}
 	}
 	return lines
-}
-
-func describeMatch(match settings.Match) string {
-	format := map[string]string{
-		settings.MatchEquals:      "passes when the output is %q",
-		settings.MatchContains:    "passes when the output contains %q",
-		settings.MatchNotContains: "passes when the output does not contain %q",
-		settings.MatchRegex:       "passes when the output matches %q",
-	}[match.Type]
-	return fmt.Sprintf(format, match.Value)
 }
 
 func sudoNote(setting settings.Setting) string {

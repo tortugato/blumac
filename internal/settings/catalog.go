@@ -18,22 +18,24 @@ const (
 
 // Setting is one catalog entry (schema: docs/SPEC.md §5).
 type Setting struct {
-	ID             string        `yaml:"id"`
-	Title          string        `yaml:"title"`
-	TitleNotMet    string        `yaml:"title_not_met"` // check-only: the statement when the check fails, e.g. "FileVault is off"
-	Description    string        `yaml:"description"`
-	Domain         string        `yaml:"domain"`
-	Tier           string        `yaml:"tier"`
-	Optional       bool          `yaml:"optional"` // check-only: a failed check is shown as optional, not as a problem
-	SecurityImpact string        `yaml:"security_impact"`
-	Warning        string        `yaml:"warning"` // what breaks or what you give up; required when security_impact is lowers
-	Group          string        `yaml:"-"`       // set from the file's group
-	RequiresAdmin  bool          `yaml:"requires_admin"`
-	MacOS          *VersionRange `yaml:"macos"`
-	Check          Check         `yaml:"check"`
-	Apply          string        `yaml:"apply"`
-	Revert         string        `yaml:"revert"`
-	References     []string      `yaml:"references"`
+	ID             string `yaml:"id"`
+	Title          string `yaml:"title"`
+	TitleNotMet    string `yaml:"title_not_met"` // check-only: the statement when the check fails, e.g. "FileVault is off"
+	Description    string `yaml:"description"`
+	Domain         string `yaml:"domain"`
+	Tier           string `yaml:"tier"`
+	Optional       bool   `yaml:"optional"` // check-only: a failed check is shown as optional, not as a problem
+	SecurityImpact string `yaml:"security_impact"`
+	Warning        string `yaml:"warning"` // what breaks or what you give up; required when security_impact is lowers
+	Group          string `yaml:"-"`       // set from the file's group
+	RequiresAdmin  bool   `yaml:"requires_admin"`
+	// RequiresFullDiskAccess: check, apply and revert read a sandboxed app's container.
+	RequiresFullDiskAccess bool          `yaml:"requires_full_disk_access"`
+	MacOS                  *VersionRange `yaml:"macos"`
+	Check                  Check         `yaml:"check"`
+	Apply                  string        `yaml:"apply"`
+	Revert                 string        `yaml:"revert"`
+	References             []string      `yaml:"references"`
 }
 
 // DisplayTitle is the title that matches the state: a check-only setting says
@@ -106,6 +108,15 @@ type Match struct {
 type groupFile struct {
 	Group    string    `yaml:"group"`
 	Settings []Setting `yaml:"settings"`
+}
+
+// LoadEmbedded loads the settings catalog built into blumac.
+func LoadEmbedded() ([]Setting, error) {
+	files, err := catalog.SettingsFiles()
+	if err != nil {
+		return nil, fmt.Errorf("read settings catalog: %w", err)
+	}
+	return Load(files)
 }
 
 // Load parses and validates the settings catalog files, in file order.

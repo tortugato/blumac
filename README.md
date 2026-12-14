@@ -9,23 +9,27 @@
 
 **Blue team for your Mac.** Harden macOS and set up a fresh machine from one terminal UI.
 
-> 🚧 **Preview (0.x).** Works, but expect rough edges. See the [roadmap](docs/ROADMAP.md).
+![blumac in dry-run mode: settings checks, the details of one setting, presets, tweaks and apps](docs/demo.gif)
 
 ## Install
-blumac is one universal binary (Apple silicon and Intel) from [GitHub Releases](https://github.com/tortugato/blumac/releases). It is not signed or notarized by Apple yet, so check the download yourself.
+blumac runs on macOS 26 and 27. It is one universal binary (Apple silicon and Intel) from [GitHub Releases](https://github.com/tortugato/blumac/releases). It is not signed or notarized by Apple yet, so check the download yourself.
 
-> ⚠ **Don't trust any install method 100%.** blumac changes security settings and asks for admin rights. The safest way is to read the source and [build it yourself](#build-from-source). Next best is the verified install below. The quick start checks only the checksum, which comes from the same place as the download.
+> ⚠ **Don't trust any install method 100%.** blumac changes security settings and asks for admin rights. The safest way is to read the source and [build it yourself](#build-from-source). Next best is the verified install below. The quick start trusts the script; without the GitHub CLI it checks only the checksum, which comes from the same place as the download.
 
-**Quick start:** download to a temporary folder, check the checksum, start. Add `--dry-run` to only run the checks.
+**Quick start:** one command downloads the latest release to a temporary folder, verifies it and starts blumac. The folder is deleted when blumac quits.
 
 ```sh
-v=0.1.0; a=blumac_${v}_darwin_universal.tar.gz; u=https://github.com/tortugato/blumac/releases/download/v$v; d=$(mktemp -d) && cd "$d" && curl -fsSL -O "$u/$a" -O "$u/checksums.txt" && shasum -a 256 -c --ignore-missing checksums.txt && tar -xzf "$a" && ./blumac
+sh -c "$(curl -fsSL https://github.com/tortugato/blumac/releases/latest/download/install.sh)"
 ```
+
+- Checks the SHA-256 checksum; with the [GitHub CLI](https://cli.github.com) logged in, also that GitHub Actions built the archive from this repository. If a check fails, nothing runs.
+- Options go after the command: `sh -c "$(curl …)" - --dry-run` only runs the checks, `- --install` keeps blumac in `~/.local/bin`, `- --release 1.0.0` picks a fixed release.
+- Read the [script](scripts/install.sh) first: it is short.
 
 **Verified install:** also checks that GitHub Actions built the archive from this repository.
 
 ```sh
-version=0.1.0
+version=1.0.0
 base="https://github.com/tortugato/blumac/releases/download/v$version"
 archive="blumac_${version}_darwin_universal.tar.gz"
 curl -fL -O "$base/$archive" -O "$base/checksums.txt"
@@ -43,9 +47,9 @@ mkdir blumac && tar -xzf "$archive" -C blumac
 Needs Go (version in `go.mod`). Review the code at the release tag, then build:
 
 ```sh
-git clone --branch v0.1.0 https://github.com/tortugato/blumac.git
+git clone --branch v1.0.0 https://github.com/tortugato/blumac.git
 cd blumac
-go build -ldflags "-X main.version=0.1.0" -o blumac ./cmd/blumac
+go build -ldflags "-X main.version=1.0.0" -o blumac ./cmd/blumac
 ./blumac
 ```
 
@@ -61,7 +65,7 @@ go build -ldflags "-X main.version=0.1.0" -o blumac ./cmd/blumac
 3. **Reversible:** every change can be rolled back.
 
 ## Development
-Requires Go 1.27.4 or newer (see `go.mod`). blumac targets macOS only.
+Requires Go 1.27.5 or newer (see `go.mod`). blumac targets macOS only.
 
 ```sh
 go run ./cmd/blumac            # start the TUI (click a tab, tab or 1/2/3 to switch; q quit)
@@ -69,6 +73,18 @@ go run ./cmd/blumac --dry-run  # run all checks, never change anything
 go test ./...                  # tests, including catalog validation
 golangci-lint run              # lint (CI uses v2.15.0)
 ```
+
+Single settings from the command line, e.g. to test a catalog entry (`blumac -h` for all options):
+
+```sh
+go run ./cmd/blumac list                       # all settings with their IDs
+go run ./cmd/blumac info <id>                  # what the detail view shows, with the current state
+go run ./cmd/blumac check <id>...              # exits 1 if one is not applied
+go run ./cmd/blumac apply --backup b.json <id> # saves the state before to a new b.json, then applies
+go run ./cmd/blumac revert --backup b.json <id>
+```
+
+Settings that need admin rights work only in the TUI for now. Without `--backup` nothing is saved, so `revert` can only turn back tweaks; security and privacy settings need the backup from `apply`.
 
 ### Settings and Tweaks tabs
 Both tabs work the same way; Tweaks starts with nothing selected, and its preset button switches between *None* and *All*.
@@ -85,6 +101,8 @@ Both tabs work the same way; Tweaks starts with nothing selected, and its preset
 Every button and row can also be clicked. Apply asks whether to save a backup first; the backup file is only written if you choose so.
 
 Settings that need admin rights ask once per blumac session: macOS shows the Touch ID dialog, or blumac asks for your password in a dialog of its own. blumac never leaves the screen for it. A small helper (blumac itself, started in a pseudo-terminal it owns) holds the sudo login and runs the admin commands with `sudo -n`; it ends when blumac quits. Nothing is stored and sudo's configuration is not changed.
+
+Safari and Mail settings need Full Disk Access for your terminal (macOS 27+). blumac asks for it at launch or when you change such a setting, opens System Settings for you, and removes the access again when it quits or before Homebrew runs. To clean up after a crash, it keeps only your terminal's bundle ID in `~/Library/Caches/blumac` until the access is removed.
 
 ### Apps tab
 Lists the apps by category with their install status (✓ installed, ✓ installed without Homebrew, ○ not installed) and privacy score (▰▰▰▰▱). Nothing is selected at the start; the *Recommended* preset picks the security core (LuLu, BlockBlock, OverSight, KnockKnock, KeePassXC, Mullvad Browser) that is not installed yet.

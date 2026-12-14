@@ -24,6 +24,8 @@ const (
 	leftoversDialog
 	getHomebrewDialog
 	passwordDialog
+	accessDialogKind      // asks to turn on Full Disk Access before a run
+	permissionsDialogKind // asks at the start for the permissions that checks need
 )
 
 // dialog is a box in place of the list that asks the user before changes and reports after them.
@@ -39,6 +41,11 @@ type dialog struct {
 }
 
 // lines renders the dialog content (without its box) for the given width.
+// editing reports whether d is open with a field being edited.
+func (d *dialog) editing() bool {
+	return d != nil && d.field != nil && d.field.editing
+}
+
 func (d dialog) lines(width int) []string {
 	lines := []string{cursorStyle.Render(d.title), ""}
 	for _, line := range d.body {

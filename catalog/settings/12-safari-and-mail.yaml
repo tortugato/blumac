@@ -1,0 +1,89 @@
+group: Safari & Mail
+# Safari and Mail keep their settings in their containers, which only apps with
+# Full Disk Access can read. Both pick up a written value while running (tested on 27).
+settings:
+  - id: safari-fraud-warning
+    title: Warn about fraudulent websites in Safari
+    description: >-
+      Safari warns you before you open a suspected phishing website. This is on unless
+      it was turned off. Change it in Safari › Settings › Security.
+    domain: security
+    tier: recommended
+    security_impact: raises
+    requires_full_disk_access: true
+    macos: { min: "27" } # keys and Mail bits verified on 27 only
+    check:
+      # A missing key means the default, on.
+      command: defaults_or 1 read "$HOME/Library/Containers/com.apple.Safari/Data/Library/Preferences/com.apple.Safari" WarnAboutFraudulentWebsites
+      match: { type: equals, value: "1" }
+    apply: defaults write "$HOME/Library/Containers/com.apple.Safari/Data/Library/Preferences/com.apple.Safari" WarnAboutFraudulentWebsites -bool true
+    revert: defaults write "$HOME/Library/Containers/com.apple.Safari/Data/Library/Preferences/com.apple.Safari" WarnAboutFraudulentWebsites -bool false
+    references:
+      - https://support.apple.com/guide/safari/security-ibrw1074/mac
+
+  - id: safari-safe-downloads-off
+    title: Do not open "safe" downloads automatically in Safari
+    description: >-
+      Safari no longer opens downloaded files such as PDFs and pictures by itself, so
+      a malicious file does not run just because it was downloaded. Change it back in
+      Safari › Settings › General.
+    domain: security
+    tier: recommended
+    security_impact: raises
+    requires_full_disk_access: true
+    macos: { min: "27" } # keys and Mail bits verified on 27 only
+    check:
+      # A missing key means the default, on.
+      command: defaults_or 1 read "$HOME/Library/Containers/com.apple.Safari/Data/Library/Preferences/com.apple.Safari" AutoOpenSafeDownloads
+      match: { type: equals, value: "0" }
+    apply: defaults write "$HOME/Library/Containers/com.apple.Safari/Data/Library/Preferences/com.apple.Safari" AutoOpenSafeDownloads -bool false
+    revert: defaults delete "$HOME/Library/Containers/com.apple.Safari/Data/Library/Preferences/com.apple.Safari" AutoOpenSafeDownloads
+    references:
+      - https://support.apple.com/guide/safari/general-ibrw1072/mac
+      - https://github.com/drduh/macOS-Security-and-Privacy-Guide#web-browser
+
+  - id: safari-full-address
+    title: Show the full website address in Safari
+    description: >-
+      The address field shows the whole address, not only the domain, so a misleading
+      address is easier to spot. Change it back in Safari › Settings › Advanced.
+    domain: security
+    tier: recommended
+    security_impact: raises
+    requires_full_disk_access: true
+    macos: { min: "27" } # keys and Mail bits verified on 27 only
+    check:
+      # A missing key means the default, off.
+      command: defaults_or 0 read "$HOME/Library/Containers/com.apple.Safari/Data/Library/Preferences/com.apple.Safari" ShowFullURLInSmartSearchField
+      match: { type: equals, value: "1" }
+    apply: defaults write "$HOME/Library/Containers/com.apple.Safari/Data/Library/Preferences/com.apple.Safari" ShowFullURLInSmartSearchField -bool true
+    revert: defaults delete "$HOME/Library/Containers/com.apple.Safari/Data/Library/Preferences/com.apple.Safari" ShowFullURLInSmartSearchField
+    references:
+      - https://support.apple.com/guide/safari/advanced-ibrw1075/mac
+
+  - id: mail-protect-activity
+    title: Turn on Protect Mail Activity
+    description: >-
+      Mail hides your IP address and loads remote content privately in the background,
+      so senders cannot tell when you open a message. Change it back in Mail › Settings
+      › Privacy.
+    domain: privacy
+    tier: recommended
+    security_impact: neutral
+    requires_full_disk_access: true
+    macos: { min: "27" } # keys and Mail bits verified on 27 only
+    check:
+      # Mail stores all three Privacy options in one number; bit 8 set means Protect Mail
+      # Activity is off (tested on 27). Without the key Mail was never set up.
+      command: defaults_or unset read "$HOME/Library/Group Containers/group.com.apple.mail/Library/Preferences/group.com.apple.mail" LoadRemoteContent-v2
+      match: { type: regex, value: "^[0-7]$" }
+      available: test -d "$HOME/Library/Group Containers/group.com.apple.mail"
+    apply: defaults write "$HOME/Library/Group Containers/group.com.apple.mail/Library/Preferences/group.com.apple.mail" LoadRemoteContent-v2 -int 1
+    revert: |
+      case ${BLUMAC_PREVIOUS:-unset} in
+      unset) defaults delete "$HOME/Library/Group Containers/group.com.apple.mail/Library/Preferences/group.com.apple.mail" LoadRemoteContent-v2 ;;
+      *[!0-9]*) echo "unexpected recorded state" >&2; exit 1 ;;
+      *) defaults write "$HOME/Library/Group Containers/group.com.apple.mail/Library/Preferences/group.com.apple.mail" LoadRemoteContent-v2 -int "$BLUMAC_PREVIOUS" ;;
+      esac
+    references:
+      - https://support.apple.com/guide/mail/change-privacy-settings-mlhlae4a4fe6/mac

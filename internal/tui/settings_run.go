@@ -30,6 +30,7 @@ const (
 	applyChange change = iota
 	revertChange
 	turnOffChange // revert, and send settings without a record to the macOS default
+	checkChange   // change nothing: check again with the permissions the checks need
 )
 
 // run is a sequence of changes in progress, one setting after another.
@@ -40,6 +41,7 @@ type run struct {
 	backup  string // file to save a backup to before the first change, or ""
 	results []runResult
 	login   *privilege.Login // sudo logging in, or nil
+	access  *accessRun       // Full Disk Access for the queue, or nil if not needed
 }
 
 type runResult struct {
@@ -85,8 +87,11 @@ func (s settingsScreen) changeQueue(kind change) []int {
 	var queue []int
 	for _, i := range s.targets() {
 		state := s.statuses[i].State
-		if (kind != applyChange) == (state == settings.Applied) && state != settings.Checking &&
-			(kind != revertChange || !s.needsRecord(i)) {
+		fits := (kind != applyChange) == (state == settings.Applied)
+		if state == settings.NeedsFullDiskAccess && kind != applyChange {
+			fits = s.recorded(i) // blumac changed it; the check works again once access is granted
+		}
+		if fits && state != settings.Checking && (kind != revertChange || !s.needsRecord(i)) {
 			queue = append(queue, i)
 		}
 	}
@@ -95,8 +100,13 @@ func (s settingsScreen) changeQueue(kind change) []int {
 
 // needsRecord reports whether revert needs an undo record for setting i and has none.
 func (s settingsScreen) needsRecord(i int) bool {
+	return !s.recorded(i) && s.settings[i].NeedsRecordToRevert()
+}
+
+// recorded reports whether the undo journal has the state of setting i from before blumac changed it.
+func (s settingsScreen) recorded(i int) bool {
 	_, recorded := s.engine.Undo.Get(s.settings[i].ID)
-	return !recorded && s.settings[i].NeedsRecordToRevert()
+	return recorded
 }
 
 // unrecorded is the applied targets that revert leaves out for lack of a record.
@@ -340,12 +350,20 @@ func (s settingsScreen) answerPassword(key string) (screen, tea.Cmd) {
 	return s, nil
 }
 
-// afterSudo keeps the sudo session alive for the rest of blumac, then saves the backup or starts changing.
+// afterSudo keeps the sudo session alive for the rest of blumac, then gets Full Disk Access if needed.
 func (s settingsScreen) afterSudo() (settingsScreen, tea.Cmd) {
-	if !s.engine.DryRun && s.needsAdmin(s.run.queue) && !*s.keepingAlive {
-		*s.keepingAlive = true
+	if !s.engine.DryRun && s.needsAdmin(s.run.queue) && !s.permissions.keepingAlive {
+		s.permissions.keepingAlive = true
 		go privilege.KeepAlive(s.session)
 	}
+	if !s.engine.DryRun && s.needsFullDiskAccess(s.run.queue) {
+		return s.requestAccess()
+	}
+	return s.startChanges()
+}
+
+// startChanges saves the backup if one was asked for, then changes one setting after another.
+func (s settingsScreen) startChanges() (settingsScreen, tea.Cmd) {
 	if s.run.backup == "" {
 		return s.nextChange()
 	}
@@ -371,11 +389,14 @@ func (s settingsScreen) saveBackup() tea.Cmd {
 // nextChange changes the next setting, or reports the outcome when all are done.
 func (s settingsScreen) nextChange() (settingsScreen, tea.Cmd) {
 	if s.run.next >= len(s.run.queue) {
-		return s.finishRun(), nil
+		return s.finishRun()
 	}
 	index := s.run.queue[s.run.next]
 	engine, ctx, setting, kind := s.engine, s.session, s.settings[index], s.run.change
 	return s, s.owned(func() tea.Msg {
+		if kind == checkChange {
+			return changeDoneMsg{index: index, result: settings.Result{Status: engine.Check(ctx, setting)}}
+		}
 		change := engine.Apply
 		switch kind {
 		case revertChange:
@@ -396,7 +417,12 @@ func (s settingsScreen) abortRun(reason string) (settingsScreen, tea.Cmd) {
 
 // finishRun reports the outcome in one line above the footer; failures also open
 // a dialog, because their errors need the room.
-func (s settingsScreen) finishRun() settingsScreen {
+func (s settingsScreen) finishRun() (settingsScreen, tea.Cmd) {
+	if s.run.change == checkChange {
+		s.result = appliedStyle.Bold(true).Render("✓ Checked " + settingCount(len(s.run.results)))
+		s.run = nil
+		return s, nil
+	}
 	counts := map[settings.Outcome]int{}
 	var failed, unverified []string
 	for _, r := range s.run.results {
@@ -417,7 +443,7 @@ func (s settingsScreen) finishRun() settingsScreen {
 		s.dialog = failureDialog(failed, unverified)
 	}
 	s.run = nil
-	return s
+	return s, nil
 }
 
 // outcomeLine is e.g. "✓ Applied 5 · already set 1 · backup saved to ~/blumac-backup-….json".
@@ -465,7 +491,7 @@ func failureDialog(failed, unverified []string) *dialog {
 
 // errorText explains an error in one line, without the setting ID prefix of the engine.
 func errorText(err error) string {
-	for _, known := range []error{settings.ErrNeedsAdmin, settings.ErrUnsupported, settings.ErrStillApplied, settings.ErrNoRecord} {
+	for _, known := range []error{settings.ErrNeedsAdmin, settings.ErrNeedsFullDiskAccess, settings.ErrUnsupported, settings.ErrStillApplied, settings.ErrNoRecord} {
 		if errors.Is(err, known) {
 			return known.Error()
 		}
@@ -491,7 +517,8 @@ func (s settingsScreen) restoreBackup(path string) settingsScreen {
 	s.engine.Undo.Merge(journal)
 	selected := map[string]bool{}
 	for i, setting := range s.settings {
-		if _, ok := journal.Get(setting.ID); ok && s.statuses[i].State == settings.Applied {
+		state := s.statuses[i].State
+		if _, ok := journal.Get(setting.ID); ok && (state == settings.Applied || state == settings.NeedsFullDiskAccess) {
 			selected[setting.ID] = true
 		}
 	}
